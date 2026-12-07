@@ -34,6 +34,9 @@ html,body{height:100%;margin:0}
    first. If the script ever fails, it shows anyway after 3 seconds (33.7). */
 :root:not([data-ready]) .app{visibility:hidden;animation:shown 0s 3s forwards}
 @keyframes shown{to{visibility:visible}}
+/* 38.0 (seen in Brave): nothing fades while the page is being built. Otherwise a control can start fading from the base colors to the
+   theme's while it's hidden and still be partway when the page shows, like a dark box around Search for a moment. */
+:root:not([data-ready]) :is(*,*::before,*::after){transition:none!important}
 html{touch-action:pan-x pan-y}   /* phones: no pinch or double-tap zoom (33.7) */
 body{color:var(--text);font:300 calc(16px*var(--tsz))/1.4 var(--font);font-stretch:semi-condensed;overflow:hidden;background:#040b16}
 /* Soft background glows. Each one fades in several small steps, so there are no hard edges.
@@ -294,6 +297,13 @@ h3::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--li
 /* Menu choices are darker bands with a fine line under each. Anything pointed at or chosen gets a brighter blue bar with a
    white line at its left end, which replaces the diamond. */
 :root:not([data-skin]) nav button{color:#d2e2f8}
+/* Default in its own Graphite colors (37.9, the owner's choice): every text color is a warm white instead of a cool one. Dark only;
+   Default's light mode is data-skin=default. */
+:root[data-prime][data-tone=graphite]:not([data-skin]){--text:#f6efe4!important;--dim:#c8bba7!important;--btntext:#fbf6ee!important;--link:#e6d9c4!important}
+:root[data-prime][data-tone=graphite]:not([data-skin]) :is(.eyebrow,.num,.skingroup,#about,.rempty h3){color:#d8cab4}
+:root[data-prime][data-tone=graphite]:not([data-skin]) :is(.whead h3,.waskcard h3,.dashrisk h3,#back){color:#eadfcd}
+:root[data-prime][data-tone=graphite]:not([data-skin]) nav button{color:#eadfcd}
+:root[data-prime][data-tone=graphite]:not([data-skin]) nav button[aria-current=page]{color:#fffaf2}
 :root:not([data-skin]) :is(nav button,.sub,.row){box-shadow:inset 0 -1px rgba(112,166,255,.2);background-repeat:no-repeat;
   background:linear-gradient(90deg,rgba(2,10,34,.66),rgba(2,10,34,.36) 60%,rgba(2,10,34,.06))}
 :root:not([data-skin]) :is(nav button,.sub){border-bottom-color:transparent}
@@ -3096,6 +3106,8 @@ a.tile:is(:is(:hover,:focus-visible),:focus-visible) .face,button.tile:is(:is(:h
 @keyframes askout{to{opacity:0;transform:translateY(6px) scale(.97)}}   /* important: the animation's own Brightness, Contrast and Hue set its filter too */   /* the animation behind the widgets notice (36.5) */
 .dashrisk p{margin:0 0 14px;font-size:calc(14px*var(--tsz));line-height:1.45}
 .riskbtns{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+.tipslist{margin:0 0 14px;padding:0 0 0 18px;font-size:calc(14px*var(--tsz));line-height:1.45}   /* the first-visit tips (37.9) */
+.tipslist li + li{margin-top:4px}
 .clocknext svg{flex:none}
 .alarmtop{display:flex;align-items:center;justify-content:space-between;gap:6px}
 .alarmlist,.remlist{display:grid;gap:2px;margin:0;padding:0;list-style:none}
@@ -4017,7 +4029,7 @@ applyLook();
         </div>
         </div>
         <!-- The tools update this line with each version, so keep its format. -->
-        <div class="about"><button id="about" type="button" title="Version" aria-label="Version and date" aria-expanded="false" aria-controls="version">i</button><div class="slide"><p id="version"><span>Version 37.8</span><span>Last modified 2026-12-07</span></p>
+        <div class="about"><button id="about" type="button" title="Version" aria-label="Version and date" aria-expanded="false" aria-controls="version">i</button><div class="slide"><p id="version"><span>Version 38.0</span><span>Last modified 2026-12-07</span></p>
           <div id="makers"><button type="button" data-make="Chrome" title="Chrome Theme Editor" aria-label="Chrome Theme Editor"></button><button type="button" data-make="Firefox" title="Firefox Theme Editor" aria-label="Firefox Theme Editor"></button></div></div>
           <button id="brush" type="button" title="Browser Theme Editors" aria-label="Browser Theme Editors" aria-expanded="false" aria-controls="makers"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M17.500 2.500c-4 1.500-7.500 5-9.300 8.200l1.600 1.600c3.200-1.800 6.200-5.800 7.700-9.800zM7.200 11.600c-2.300-.2-3.200 1.300-3.400 3-.1 1.100-.7 1.900-1.600 2.400 3.400 1.100 6.800-.2 6.700-3.500z"/></svg></button></div>
       </div>
@@ -6507,6 +6519,7 @@ function render(fade = false) {
   const words = $("q").value.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const list = $("list"), view = words.length ? "search" : page + "/" + (group || "");
   if (view !== HOME_PAGE + "/") dropRisk();   // leaving Home with the widgets notice unanswered starts fresh (36.8)
+  else setTimeout(showTips);   // the first-visit tips, once Home is showing (37.9)
   if (!fade) endFade();
   else if (view !== shownView) {
     if (view.endsWith("/") && shownView.startsWith(view)) fadeBack = true;   // from a category to its page
@@ -9402,6 +9415,7 @@ function showDash() {
 function showRisk() {
   dashGrid.hidden = true;
   dash.querySelector(".dashplus")?.remove();
+  dash.parentElement.querySelector(".tipsask")?.remove();   // the widgets notice takes the tips' place for now (37.9)
   const box = el("div", "dashrisk"), title = el("h3", "", "Ready for Widgets?"), text = el("p", "", "Your notes, bookmarks and other widget bits stay right here in this browser. They aren't encrypted, though, so keep passwords and private details somewhere safer.");   // shorter (36.3), friendlier (36.6)
   const row = el("div", "riskbtns"), go = el("button", "more plain main", "Sounds Good"), no = el("button", "more plain", "Maybe Later");
   title.id = "risktitle";
@@ -9444,13 +9458,45 @@ function showRisk() {
 // 36.8: going to another page (or searching) while the widgets notice waits counts as Maybe Later, with no animation, so
 // coming back to Home starts fresh: widgets are off and the notice is gone until they're turned on again.
 function dropRisk() {
-  if (!dash || home.riskOk || !dash.querySelector(".dashrisk")) return;
+  if (!dash || home.riskOk || !dash.querySelector(".dashrisk:not(.tipsask)")) return;   // not the tips (37.9)
   home.on = false;
   dashEditing = false;
   saveHome();
   $("showtiles")?.setAttribute("aria-pressed", "false");
   $("edittiles")?.setAttribute("aria-pressed", "false");
   showDash();
+}
+// 37.9: the first time Options opens, a card over the animation with a few tips, like the widgets notice. The animation blurs
+// behind it, and OK (or Esc) puts it away for good. It waits while the widgets notice is up, and comes back if Home is left
+// before it's answered.
+function showTips() {
+  let seen = false;
+  try { seen = localStorage.getItem("win-fresh-tips-ok") === "yes"; } catch (e) { /* show them */ }
+  const viz = dash?.parentElement;   // the animation's box: the card goes there, since the widgets may be off (and hidden)
+  if (seen || !viz?.offsetParent || viz.querySelector(".dashrisk")) return;
+  const box = el("div", "dashrisk tipsask"), title = el("h3", "", "Welcome to Options"), list = el("ul", "tipslist");
+  const row = el("div", "riskbtns"), ok = el("button", "more plain main", "OK");
+  title.id = "tipstitle";
+  box.setAttribute("role", "alertdialog");
+  box.setAttribute("aria-labelledby", "tipstitle");
+  for (const tip of ["Search finds any app, driver or tip on the page.", "Directory has downloads by category, and News is your reader.",
+    "The gear has themes, colors, page size and more.", "Turn on widgets with Show Tiles in the gear's Home tab.", "Everything works from the keyboard: Tab, the arrow keys, Enter and Esc."])
+    list.append(el("li", "", tip));
+  ok.type = "button";
+  ok.addEventListener("click", () => {
+    if (box.classList.contains("leaving")) return;
+    try { localStorage.setItem("win-fresh-tips-ok", "yes"); } catch (e) { /* shows again next time */ }
+    box.classList.add("leaving");
+    viz.classList.add("unblur");
+    viz.classList.remove("risking");
+    setTimeout(() => { box.remove(); setTimeout(() => viz.classList.remove("unblur"), 300); }, 180);
+  });
+  box.addEventListener("keydown", e => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); ok.click(); } });
+  row.append(ok);
+  box.append(title, list, row);
+  viz.append(box);
+  viz.classList.add("risking");
+  if (!document.activeElement || document.activeElement === document.body) ok.focus();
 }
 // The first time Notes, Bookmarks or Calendar shows, a small card over it like the widgets notice: a title, a friendly line
 // and Sounds Good, which puts it away for good (35.1; a card since 37.3). The widget blurs behind it and can't be used
