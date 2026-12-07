@@ -170,7 +170,7 @@ nav button[aria-current=page] small{color:#fff}
 .panel::after{content:"";position:absolute;right:0;bottom:0;width:15px;height:15px;pointer-events:none;background:linear-gradient(135deg,transparent 50%,var(--glow) 50%)}
 main{display:flex;flex-direction:column}
 .bar{flex:none;display:flex;justify-content:space-between;align-items:center;gap:16px;height:calc(var(--bar) - var(--thick));padding:4px calc(25px - var(--thick)) var(--thick);border-bottom:1px solid var(--line2)}
-h2{margin:0;font-size:calc(24px*var(--tsz));font-weight:300;letter-spacing:.04em}
+h2{margin:0;font-size:calc(20px*var(--tsz));font-weight:300;letter-spacing:.04em}   /* 38.6: was 24px, with the slimmer title bar */
 .bar span{color:var(--dim);font-size:calc(13px*var(--tsz));white-space:nowrap}
 .list{overflow:auto;padding:2px calc(17px - var(--thick)) 10px;scrollbar-color:var(--blue) transparent;scrollbar-width:thin;scrollbar-gutter:stable}   /* the scroll bar's space is kept, so rows don't shift when it appears */
 .list:empty{pointer-events:none}   /* on Home it's an empty strip over the top of the tiles and widgets, so pointing goes through it */
@@ -194,6 +194,8 @@ h3::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--li
 .ghost{position:absolute;inset:0;display:flex;flex-direction:column;overflow:hidden;opacity:0;pointer-events:none}
 .ghost .bar{background:none!important;border-color:transparent}
 .ghost .list{flex:none!important}
+main.nobar > .ghost > .bar{visibility:hidden}   /* 38.9: going to a page without a title bar (Home), the old one goes at once instead of flashing over the animation */
+.ghost .reader:not(:has(> :not(.lava))) > .lava{visibility:hidden}   /* 38.9: leaving News with its first-time card up, the empty reader's blobs flashed as a strip at the top */
 
 /* There is always room for the arrow, so nothing moves when a row is selected. */
 .row{display:grid;grid-template-columns:minmax(0,1fr) 36px;align-items:center;align-content:center;gap:3px 12px;min-height:calc(var(--row) - var(--gap));margin:calc(var(--gap)/2) 0;padding:calc(5px - var(--gap)/2) var(--end) calc(5px - var(--gap)/2) 10px;cursor:pointer;
@@ -204,7 +206,7 @@ h3::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--li
    --end is the space after the arrow. The category arrows and the details' X line up with it. */
 :root{--marker:24px; --words:44px; --end:14px; --navh:36px}   /* --navh: each side menu row (33.8, was 44px) */
 /* The heights of the title bar, items, categories and help text. Phones use smaller ones. */
-:root{--bar:61px; --row:46px; --sub:70px; --help:46px}
+:root{--bar:48px; --row:46px; --sub:70px; --help:46px}
 /* Each theme's marker. It only shows next to the current page, selected items, and anything being pointed at or reached with the keyboard.
    --at is its middle, so its size never moves the text. */
 .pick{--at:calc(var(--marker) - 10px)}   /* the row's padding is the other 10px */
@@ -251,7 +253,7 @@ h3::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--li
 :root[data-prime] #back{padding-right:14px}   /* the slant needed extra room on the right */
 #title{flex:1;min-width:0;outline:0}
 #title:empty::before{content:"\200b"}   /* keeps the title bar the same height when there's no title */
-#back{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;gap:10px;min-height:34px;padding:4px 22px 4px 12px;
+#back{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;gap:10px;min-height:30px;padding:3px 22px 3px 12px;
   color:#d8f4fb;font-size:calc(15px*var(--tsz));background:linear-gradient(90deg,rgba(70,180,215,.5),rgba(28,110,160,.25));clip-path:polygon(0 0,100% 0,calc(100% - 12px) 100%,0 100%)}
 #back span{color:inherit;font-size:inherit}
 #back::before{content:"";border:5px solid transparent;border-right:8px solid currentColor;border-left:0}
@@ -277,7 +279,12 @@ h3::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--li
 /* Like the FF7 Remake menu's frame: its lines run a little past each corner, with a small glowing diamond where they cross.
    They're drawn just outside the panel, so its clip lets them show 11px beyond its edges. They take the place of the corner triangle (::before is the moving light). */
 :root:not([data-skin]) main.panel{overflow:clip;overflow-clip-margin:11px}
-:root:not([data-skin]) main.panel:not(.sharp)::after{display:none}   /* only around Home's animation (main.sharp), the owner's choice */
+/* 38.9: the corner diamonds are on every page now (the owner's choice; they were only around Home's animation before) */
+/* 39.0: Seventh Heaven (not Default) keeps its slants: the search box is slanted again (square since 33.7), and the cards' buttons
+   take the arrows' slant, with sharp card corners. Only shapes change; its colors stay as they are. */
+:root:not([data-skin]):not([data-prime]) .search{clip-path:polygon(16px 0,100% 0,calc(100% - 16px) 100%,0 100%)}
+:root:not([data-skin]):not([data-prime]) :is(.riskbtns,.waskcard) .more{clip-path:polygon(8px 0,100% 0,calc(100% - 8px) 100%,0 100%);border-radius:0;padding-inline:18px}
+:root:not([data-skin]):not([data-prime]) :is(.dashrisk,.panel > .rempty,.waskcard){border-radius:0}
 :root:not([data-skin]) main.panel::after{inset:-10px;width:auto;height:auto;z-index:2;pointer-events:none;filter:drop-shadow(0 0 3px rgba(140,200,255,.9));
   background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M5 0l5 5-5 5-5-5z' fill='%23c4e0ff'/%3E%3C/svg%3E") left 5px top 5px/9px no-repeat,url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M5 0l5 5-5 5-5-5z' fill='%23c4e0ff'/%3E%3C/svg%3E") right 5px top 5px/9px no-repeat,url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M5 0l5 5-5 5-5-5z' fill='%23c4e0ff'/%3E%3C/svg%3E") left 5px bottom 5px/9px no-repeat,url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M5 0l5 5-5 5-5-5z' fill='%23c4e0ff'/%3E%3C/svg%3E") right 5px bottom 5px/9px no-repeat,
     linear-gradient(rgba(150,200,255,.6),rgba(150,200,255,.6)) left 0 top 9px/10px 1px no-repeat,linear-gradient(rgba(150,200,255,.6),rgba(150,200,255,.6)) left 9px top 0/1px 10px no-repeat,linear-gradient(rgba(150,200,255,.6),rgba(150,200,255,.6)) right 0 top 9px/10px 1px no-repeat,linear-gradient(rgba(150,200,255,.6),rgba(150,200,255,.6)) right 9px top 0/1px 10px no-repeat,
@@ -525,7 +532,7 @@ nav{transition:opacity .3s ease-out}
 /* Phones and narrow windows use the same layout, with the menu across the top. The page never scrolls: the panel is as tall
    as usual, or shorter if it has to be, its list scrolls, and the help text stays on screen. Everything is a little slimmer. */
 @media(max-width:720px){
-  :root{--marker:22px; --words:39px; --end:8px; --bar:50px; --row:40px; --sub:56px; --help:46px}   /* the help bar is as slim as on a computer */
+  :root{--marker:22px; --words:39px; --end:8px; --bar:42px; --row:40px; --sub:56px; --help:46px}   /* the help bar is as slim as on a computer */
   .app{height:calc(100vh*var(--uz));height:calc(100dvh*var(--uz));padding:10px;gap:8px;align-content:stretch;grid-template:auto auto minmax(0,1fr) auto auto/minmax(0,1fr)}   /* the panel fills the phone (36.2) */
   header{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:12px}
   header > .brand{grid-area:1/1;justify-self:start}
@@ -580,10 +587,10 @@ nav{transition:opacity .3s ease-out}
   :root:not([data-skin]):not([data-mode=light]) #nav button:is(:is(:hover,:focus-visible),:focus-visible,[aria-current=page]){box-shadow:inset 0 -2px #fff,inset 0 -14px 14px -12px rgba(214,236,255,.8);
     background:linear-gradient(rgba(1,8,30,var(--breath,0)),rgba(1,8,30,var(--breath,0))),linear-gradient(0deg,rgba(58,146,255,.92),rgba(34,104,228,.5) 55%,rgba(24,62,170,.06))}
   .bar{gap:10px;padding-left:calc(10px - var(--thick));padding-right:calc(12px - var(--thick))}
-  .bar h2{font-size:calc(18px*var(--tsz));line-height:1.15;letter-spacing:.02em}
+  .bar h2{font-size:calc(17px*var(--tsz));line-height:1.15;letter-spacing:.02em}
   .bar span{font-size:calc(12px*var(--tsz))}
   /* Back only shows its arrow. Screen readers still hear its name. */
-  #back{min-height:32px;padding:4px 14px 4px 10px}
+  #back{min-height:28px;padding:3px 14px 3px 10px}
   #backto{display:none}
   .list{padding:2px calc(8px - var(--thick)) 8px}
   .rows,.subs{padding-top:5px}
@@ -816,8 +823,8 @@ main:not(.sharp) .vizopts{display:none}
 #custom input{width:100%;accent-color:var(--glow)}
 #custom input:focus-visible{outline:2px solid var(--focus,#fff);outline-offset:2px}
 .customrow{display:flex;justify-content:flex-end;gap:8px}
-:is(#ownmark,#owngear,#ownbg,#ownheight,#owncase,#ownwidth,#ownplace,#owntext,#ownzoom,#owncolors){align-items:center;margin:0 0 10px;font-size:calc(14px*var(--tsz))}
-:is(#ownmark,#owngear,#ownbg,#ownheight,#owncase,#ownwidth,#ownplace,#owntext,#ownzoom,#owncolors) :is(span:not(.colorpair),label){margin-right:auto}
+:is(#ownmark,#owngear,#ownbg,#ownheight,#owncase,#ownwidth,#ownplace,#owntext,#ownzoom,#ownicon,#owncolors){align-items:center;margin:0 0 10px;font-size:calc(14px*var(--tsz))}
+:is(#ownmark,#owngear,#ownbg,#ownheight,#owncase,#ownwidth,#ownplace,#owntext,#ownzoom,#ownicon,#owncolors) :is(span:not(.colorpair),label){margin-right:auto}
 /* Animation Color (Settings) and Colors (Animation Options) fold open into a list with each color's name beside its picker. */
 .vizcolorlist{display:grid;gap:6px;padding:4px 0 2px 12px;border-left:1px solid var(--controlborder,var(--line))}
 .vizcolorlist[hidden]{display:none}
@@ -3106,6 +3113,7 @@ a.tile:is(:is(:hover,:focus-visible),:focus-visible) .face,button.tile:is(:is(:h
 @keyframes askout{to{opacity:0;transform:translateY(6px) scale(.97)}}   /* important: the animation's own Brightness, Contrast and Hue set its filter too */   /* the animation behind the widgets notice (36.5) */
 .dashrisk p{margin:0 0 14px;font-size:calc(14px*var(--tsz));line-height:1.45}
 .riskbtns{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+.tipsask{pointer-events:auto}   /* the animation's box ignores the pointer, so the card takes it back (38.1) */
 .tipslist{margin:0 0 14px;padding:0 0 0 18px;font-size:calc(14px*var(--tsz));line-height:1.45}   /* the first-visit tips (37.9) */
 .tipslist li + li{margin-top:4px}
 .clocknext svg{flex:none}
@@ -3188,9 +3196,20 @@ a.tile:is(:is(:hover,:focus-visible),:focus-visible) .face,button.tile:is(:is(:h
 .ropen{text-decoration:none}
 .rnone{margin:auto!important;color:var(--dim)}
 .rback{display:none;align-self:flex-start}
-.rempty{grid-column:1/-1;align-self:center;justify-self:center;display:grid;justify-items:center;gap:10px;max-width:420px;padding:24px;text-align:center}
-.rempty h3,.rempty p{margin:0}
-.rempty .rproxy{font-size:calc(13px*var(--tsz));line-height:1.45;color:var(--dim);overflow-wrap:anywhere}   /* the feed proxy note (37.7) */
+/* The News page's first-time card looks like Home's welcome card (38.6): left-aligned, the menu's color with an accent edge,
+   the button at the bottom right, and the moving background blurred behind it.
+   38.8: it sits on the panel itself, centered and popping in just like Home's, so it doesn't slide with the page
+   (38.6 and 38.7 put it in the reader, which slides in when the page changes). */
+.panel > .rempty{position:absolute;top:50%;left:50%;z-index:6;translate:-50% -50%;box-sizing:border-box;width:min(420px,calc(100% - 24px));max-height:calc(100% - 24px);overflow:auto;padding:18px 20px;
+  text-align:left;color:var(--text);background:var(--menu);border:1px solid var(--glow);border-radius:min(var(--pill,4px),12px);box-shadow:0 12px 36px rgba(0,0,0,.55);animation:askin .2s ease-out}
+.rempty h3{margin:0 0 8px;font-size:calc(17px*var(--tsz))}
+.rempty p{margin:0 0 14px;font-size:calc(14px*var(--tsz));line-height:1.45}
+.rempty .rproxy{font-size:calc(13px*var(--tsz));color:var(--dim);overflow-wrap:anywhere}   /* the feed proxy note (37.7) */
+/* 38.8: behind the card, the reader's own blobs give way to the page's animation, blurred like Home's (.risking), so the blur
+   doesn't move going between Home and News. A card waits for its page to slide in (cardlate), then pops up like on a reload. */
+.panel:has(> .rempty) .reader > .lava{opacity:0}
+:root:not([data-ready]) .panel > .rempty{animation:none}   /* 38.7: on a fresh load it pops up once the page shows */
+:is(.panel > .rempty,.dashrisk).cardlate:not(.leaving){animation-delay:.18s;animation-fill-mode:backwards}
 :is(.rfolder,.rstory):focus-visible{outline:2px solid var(--focus,#fff);outline-offset:-2px}
 /* Narrow: the sources go across the top, and a chosen story takes the stories' place, with Back to Stories */
 @container (max-width:620px){
@@ -4020,6 +4039,7 @@ applyLook();
         <div id="ownplace" class="customrow"><label for="placepick">Page Position</label><select id="placepick" class="picmenu" autocomplete="off"><option value="">Top</option><option value="center">Center</option><option value="bottom">Bottom</option></select></div>
         <div id="owntext" class="customrow"><label for="textpick">Text Size</label><select id="textpick" class="picmenu" autocomplete="off"><option value="larger">Larger</option><option value="large">Large</option><option value="">Normal</option><option value="small">Small</option></select></div>
         <div id="ownzoom" class="customrow"><label for="zoompick">Zoom</label><select id="zoompick" class="picmenu" autocomplete="off"><option value="125">125%</option><option value="110">110%</option><option value="">100%</option><option value="90">90%</option><option value="80">80%</option></select></div>
+        <div id="ownicon" class="customrow"><label for="iconpick">Site Icon</label><input id="iconletters" class="letterbox" type="text" maxlength="2" autocomplete="off" spellcheck="false" aria-label="Site Icon Letters" title="One or two letters" hidden><input id="iconcolor" type="color" autocomplete="off" aria-label="Site Icon Color" title="Letter Color" hidden><select id="iconpick" class="picmenu" autocomplete="off"><option value="">Theme Marker</option><option value="letters">Letters</option><option value="picture">Picture</option></select></div>
         <div class="extras"><button id="clockbtn" class="more plain" type="button" title="Show Clock" aria-label="Show Clock" aria-pressed="false" aria-controls="zone"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M10 6v4l2.500 2"/></svg></button><button id="controlsbtn" class="more plain" type="button" title="Show Controls" aria-label="Show Controls" aria-pressed="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2.500 5.500h15v9h-15zM5.500 8.500h1M9.500 8.500h1M13.500 8.500h1M6 11.500h8"/></svg></button><button id="zonebtn" class="more" type="button" aria-expanded="false" aria-controls="zone" hidden>Time Zone <span id="zonebtnname"></span></button></div>
         <input id="controls" type="checkbox" autocomplete="off" hidden><input id="clockon" type="checkbox" autocomplete="off" hidden>
         <div id="zone" hidden>
@@ -4029,7 +4049,7 @@ applyLook();
         </div>
         </div>
         <!-- The tools update this line with each version, so keep its format. -->
-        <div class="about"><button id="about" type="button" title="Version" aria-label="Version and date" aria-expanded="false" aria-controls="version">i</button><div class="slide"><p id="version"><span>Version 38.0</span><span>Last modified 2026-12-07</span></p>
+        <div class="about"><button id="about" type="button" title="Version" aria-label="Version and date" aria-expanded="false" aria-controls="version">i</button><div class="slide"><p id="version"><span>Version 39.0</span><span>Last modified 2026-12-07</span></p>
           <div id="makers"><button type="button" data-make="Chrome" title="Chrome Theme Editor" aria-label="Chrome Theme Editor"></button><button type="button" data-make="Firefox" title="Firefox Theme Editor" aria-label="Firefox Theme Editor"></button></div></div>
           <button id="brush" type="button" title="Browser Theme Editors" aria-label="Browser Theme Editors" aria-expanded="false" aria-controls="makers"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M17.500 2.500c-4 1.500-7.500 5-9.300 8.200l1.600 1.600c3.200-1.800 6.200-5.800 7.700-9.800zM7.200 11.600c-2.300-.2-3.200 1.300-3.400 3-.1 1.100-.7 1.900-1.600 2.400 3.400 1.100 6.800-.2 6.700-3.500z"/></svg></button></div>
       </div>
@@ -6518,8 +6538,13 @@ function render(fade = false) {
   clearPick();
   const words = $("q").value.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const list = $("list"), view = words.length ? "search" : page + "/" + (group || "");
-  if (view !== HOME_PAGE + "/") dropRisk();   // leaving Home with the widgets notice unanswered starts fresh (36.8)
+  // 38.8: the blur behind Home's welcome card and the News card stays put when going from one to the other,
+  // and a card waits for its page to slide in before it pops up, like it does when the page loads.
+  cardLate = fade && fadeTime > 0 && !document.fullscreenElement;
+  const keepBlur = view === NEWS_PAGE + "/" ? !home.feeds.length : view === HOME_PAGE + "/" && !tipsSeen();
+  if (view !== HOME_PAGE + "/") { dropRisk(); dropTips(keepBlur); }   // leaving Home with the widgets notice unanswered starts fresh (36.8), and the welcome card waits for Home (38.5)
   else setTimeout(showTips);   // the first-visit tips, once Home is showing (37.9)
+  if (view !== NEWS_PAGE + "/") dropNewsCard(keepBlur);   // the News first-time card stays on News (38.8)
   if (!fade) endFade();
   else if (view !== shownView) {
     if (view.endsWith("/") && shownView.startsWith(view)) fadeBack = true;   // from a category to its page
@@ -6982,9 +7007,9 @@ function drawGear() {
   if (gearTint) root.style.setProperty("--gearcolor", gearTint);
   else root.style.removeProperty("--gearcolor");
   root.toggleAttribute("data-gearcolor", !!gearTint);   // Seventh Heaven shows it next to its own marker
-  // The tab's icon is the theme's marker, or the owner's own marker image.
-  const icon = (chosen || markOf(look.skin, true, look.tone)).match(/url\("?(.*?)"?\)$/);
-  if (icon) fitIcon(icon[1].replace(/\\"/g, "\""));
+  // The tab's icon is the theme's marker, or the owner's own marker image, unless Site Icon is set (38.2)
+  themeIcon = chosen || markOf(look.skin, true, look.tone);
+  showSiteIcon();
   // Page Background: the owner's own picture for this theme
   const backdrop = window.customBgs && (customBgs[look.skin] || bgFill(bgColors[look.skin]));   // a picture, a color or two colors
   if (backdrop) document.documentElement.style.setProperty("--userbg", backdrop);
@@ -9469,18 +9494,40 @@ function dropRisk() {
 // 37.9: the first time Options opens, a card over the animation with a few tips, like the widgets notice. The animation blurs
 // behind it, and OK (or Esc) puts it away for good. It waits while the widgets notice is up, and comes back if Home is left
 // before it's answered.
+// 38.4: a plain welcome, picked at random each time (38.3's movie and game lines were too much, the owner's choice)
+const WELCOMES = ["Welcome to Options", "Welcome to Your Fresh Start", "Welcome, Make Yourself at Home", "Welcome Aboard"];
+// 38.5: the welcome card only shows on Home. Leaving takes it away without answering it, and Home brings it back.
+function dropTips(keepBlur) {
+  const viz = dash?.parentElement, box = viz?.querySelector(".tipsask");
+  if (!box) return;
+  box.remove();
+  if (!keepBlur && !viz.querySelector(".dashrisk")) viz.classList.remove("risking");   // kept when News shows its card (38.8)
+}
+// 38.8: the News first-time card blurs the same animation as Home's cards, so going between them the blur doesn't move.
+// It leaves with the page, or when sources are added.
+var cardLate = false;   // set by render: a card waits for the page to slide in
+function dropNewsCard(keepBlur) {
+  const card = document.querySelector("main.panel > .rempty"), viz = dash?.parentElement;
+  if (!card) return;
+  card.remove();
+  if (!keepBlur && viz && !viz.querySelector(".dashrisk")) viz.classList.remove("risking");
+}
+function tipsSeen() {
+  try { return localStorage.getItem("win-fresh-tips-ok") === "yes"; } catch (e) { return false; }
+}
 function showTips() {
-  let seen = false;
-  try { seen = localStorage.getItem("win-fresh-tips-ok") === "yes"; } catch (e) { /* show them */ }
+  const seen = tipsSeen();
   const viz = dash?.parentElement;   // the animation's box: the card goes there, since the widgets may be off (and hidden)
-  if (seen || !viz?.offsetParent || viz.querySelector(".dashrisk")) return;
-  const box = el("div", "dashrisk tipsask"), title = el("h3", "", "Welcome to Options"), list = el("ul", "tipslist");
+  if (seen || !viz?.offsetParent || viz.querySelector(".dashrisk")) {
+    if (viz && !viz.querySelector(".dashrisk") && !document.querySelector("main.panel > .rempty")) viz.classList.remove("risking");   // nothing to blur for (38.8)
+    return;
+  }
+  const box = el("div", "dashrisk tipsask" + (cardLate ? " cardlate" : "")), title = el("h3", "", WELCOMES[Math.floor(Math.random() * WELCOMES.length)]), list = el("ul", "tipslist");
   const row = el("div", "riskbtns"), ok = el("button", "more plain main", "OK");
   title.id = "tipstitle";
   box.setAttribute("role", "alertdialog");
   box.setAttribute("aria-labelledby", "tipstitle");
-  for (const tip of ["Search finds any app, driver or tip on the page.", "Directory has downloads by category, and News is your reader.",
-    "The gear has themes, colors, page size and more.", "Turn on widgets with Show Tiles in the gear's Home tab.", "Everything works from the keyboard: Tab, the arrow keys, Enter and Esc."])
+  for (const tip of ["Looking for something? Search finds it.", "The gear has themes and settings to make it yours.", "Prefer the keyboard? Everything works with it."])   // simpler and friendly (38.1)
     list.append(el("li", "", tip));
   ok.type = "button";
   ok.addEventListener("click", () => {
@@ -10978,6 +11025,55 @@ function blockedNote(names, where) {
   const list = names.length < 3 ? names.join(" and ") : names.slice(0, -1).join(", ") + " and " + names[names.length - 1], one = names.length === 1;
   return home.proxy ? "Couldn't reach " + list + "." : list + (one ? " only loads" : " only load") + " through a feed proxy. Untick " + (one ? "it" : "them") + " " + where + ", or add a proxy there.";
 }
+// Site Icon (38.2, Settings > Page): the tab's icon for every theme. Theme Marker (the default) follows the theme, Letters
+// draws one or two letters in a color, and Picture is the owner's own image, made 64x64 before it's saved.
+var themeIcon = themeIcon || "", siteIcon = {};   // themeIcon may already be set by the theme
+try { siteIcon = JSON.parse(localStorage.getItem("win-fresh-icon") || "{}") || {}; } catch (e) { /* the theme's */ }
+const saveSiteIcon = () => { try { if (siteIcon.kind) localStorage.setItem("win-fresh-icon", JSON.stringify(siteIcon)); else localStorage.removeItem("win-fresh-icon"); } catch (e) { /* not saved */ } };
+function showSiteIcon() {
+  if (!siteIcon) return fitIcon(((themeIcon || "").match(/url\("?(.*?)"?\)$/) || ["", ""])[1].replace(/\\"/g, "\""));   // the theme was drawn before this part of the script ran
+  const own = siteIcon.kind === "letters" && siteIcon.text ? letterPicture(siteIcon.text, siteIcon.color || "#f2ede4") : siteIcon.kind === "picture" && siteIcon.data ? "url(\"" + siteIcon.data + "\")" : "";
+  const icon = (own || themeIcon).match(/url\("?(.*?)"?\)$/);
+  if (icon) fitIcon(icon[1].replace(/\\"/g, "\""));
+  const pick = $("iconpick"), typing = pick.value === "letters" && !siteIcon.kind;
+  pick.value = siteIcon.kind || (typing ? "letters" : "");
+  $("iconletters").hidden = $("iconcolor").hidden = pick.value !== "letters";
+  if (pick.value === "letters" && document.activeElement !== $("iconletters")) $("iconletters").value = siteIcon.text || "";
+  $("iconcolor").value = siteIcon.color || "#f2ede4";
+}
+$("iconpick").addEventListener("change", () => {
+  const value = $("iconpick").value;
+  if (value === "letters") { if (siteIcon.kind !== "letters") siteIcon = { color: siteIcon.color }; showSiteIcon(); return $("iconletters").focus(); }
+  if (value === "picture") return choosePicture("image/png,image/svg+xml,image/webp,image/jpeg,image/x-icon", 2000000, url => {
+    const img = new Image();
+    img.onload = () => {
+      const c = Object.assign(document.createElement("canvas"), { width: 64, height: 64 }), x = c.getContext("2d"), k = Math.min(64 / (img.naturalWidth || 64), 64 / (img.naturalHeight || 64));
+      const w = (img.naturalWidth || 64) * k, h = (img.naturalHeight || 64) * k;
+      x.imageSmoothingQuality = "high";
+      x.drawImage(img, (64 - w) / 2, (64 - h) / 2, w, h);
+      siteIcon = { kind: "picture", data: c.toDataURL("image/png") };
+      saveSiteIcon();
+      showSiteIcon();
+    };
+    img.onerror = showSiteIcon;
+    img.src = url.slice(5, -2);
+  }, showSiteIcon);
+  siteIcon = {};
+  saveSiteIcon();
+  showSiteIcon();
+});
+$("iconletters").addEventListener("input", () => {
+  const text = lettersFrom($("iconletters"));
+  siteIcon = text ? { kind: "letters", text, color: $("iconcolor").value } : { color: $("iconcolor").value };
+  saveSiteIcon();
+  showSiteIcon();
+});
+$("iconcolor").addEventListener("input", () => {
+  siteIcon.color = $("iconcolor").value;
+  saveSiteIcon();
+  showSiteIcon();
+});
+showSiteIcon();
 // 36.2: the tab's icon fills its square. The marker is drawn on a hidden canvas, the empty edges are trimmed, and what's left
 // is scaled to fit 64x64 with a 2px margin, keeping its shape. If it can't be measured (a picture from another site), the
 // marker is used as it is. The newest call wins, so a quick theme change doesn't leave an old icon.
@@ -11035,18 +11131,27 @@ function drawReader() {
   const settings = button("more plain rset", "News Settings", () => openNewsSettings());
   settings.dataset.key = "settings";
   if (!home.feeds.length) {
-    const empty = el("div", "rempty");
-    const choose = button("more plain main", "Choose Sources", () => openNewsSettings());
-    choose.dataset.key = "settings";
-    // 37.7: a note about the feed proxy, since many sites only load through one
-    const proxyNote = el("p", "rproxy", "Some sites need a feed proxy. Make a free one with files\\feed-proxy-worker.js, then add it in News Settings.");   // shorter (37.8)
-    empty.append(el("h3", "", "No News Sources Yet"), el("p", "", "Choose the sites you want to read. There are suggestions in every category, and you can add your own."), proxyNote, choose);
-    reader.append(empty);
+    // 38.8: the card sits on the panel itself, like Home's sits on the animation, so it doesn't slide with the page.
+    // It pops in once, like Home's, and is kept when the reader is drawn again.
+    const panel = list.parentElement, old = panel.querySelector(":scope > .rempty");
+    const empty = old || el("div", "rempty" + (cardLate ? " cardlate" : ""));
+    dash?.parentElement?.classList.add("risking");   // the same blur as Home's cards (38.8)
+    if (!old) {
+      const choose = button("more plain main", "Choose Sources", () => openNewsSettings());
+      choose.dataset.key = "settings";
+      // 37.7: a note about the feed proxy, since many sites only load through one
+      const proxyNote = el("p", "rproxy", "Some sites need a feed proxy. Make a free one with files\\feed-proxy-worker.js, then add it in News Settings.");   // shorter (37.8)
+      const row = el("div", "riskbtns");   // like Home's cards (38.6)
+      row.append(choose);
+      empty.append(el("h3", "", "No News Sources Yet"), el("p", "", "Choose the sites you want to read. There are suggestions in every category, and you can add your own."), proxyNote, row);
+      panel.append(empty);
+    }
     list.replaceChildren(reader);
     $("count").textContent = "";
-    if (focusKey) list.querySelector("[data-key='" + focusKey + "']")?.focus();
+    if (focusKey) empty.querySelector("[data-key='settings']")?.focus({ preventScroll: true });
     return;
   }
+  dropNewsCard();
   const fresh = newsCache && newsCache.key === JSON.stringify([home.feeds, home.proxy]);
   if ((!fresh || Date.now() - newsCache.at > 18e5) && !newsBusy) getNews().then(newsChanged);
   const all = fresh ? newsCache.items : [];
