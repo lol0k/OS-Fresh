@@ -220,7 +220,7 @@ h3::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--li
 :is(nav button,.sub):is(:is(:hover,:focus-visible),:focus-visible,[aria-current=page])::before,.row:is(:is(:hover,:focus-visible),.on,:has(:focus-visible)) .pick::before{opacity:1}
 [hidden]{display:none!important}
 #title{flex:1;min-width:0;outline:0}
-#title:empty::before{content:"\u005c200b"}   /* keeps the title bar the same height when there's no title */
+#title:empty::before{content:"\200b"}   /* keeps the title bar the same height when there's no title */
 #back{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;gap:10px;min-height:34px;padding:4px 22px 4px 12px;
   color:#d8f4fb;font-size:15px;background:linear-gradient(90deg,rgba(70,180,215,.5),rgba(28,110,160,.25));clip-path:polygon(0 0,100% 0,calc(100% - 12px) 100%,0 100%)}
 #back span{color:inherit;font-size:inherit}
@@ -3578,7 +3578,7 @@ const COUNTRY_LINES = [
 ];
 const COUNTRIES = COUNTRY_LINES.map(line => {
   const [id, name, find, where, flag, colors, tones, capital, when, ...facts] = line.split("|");
-  return { id, name, find, where, flag, colors: colors.split(",").map(c => "#" + c), tones, capital, when: when.replace(/ \u005c/ /g, " | "), facts };
+  return { id, name, find, where, flag, colors: colors.split(",").map(c => "#" + c), tones, capital, when: when.replace(/ \/ /g, " | "), facts };
 });
 const COUNTRY_IDS = new Set(COUNTRIES.map(c => c.id));
 // Where each country is, for the categories in Settings. The first eleven have their own styles.
@@ -3671,7 +3671,7 @@ function countryStyles({ id, colors: [a, s, m] }) {
 {
   // They go in the main styles right after Mexico's, so the rest of the page treats them like the others (see themeVars).
   const sheet = document.styleSheets[0];
-  let at = [...sheet.cssRules].findIndex(rule => /mexico\u005cW*\u005c]\u005c[data-mode/.test(rule.selectorText || "")) + 1;
+  let at = [...sheet.cssRules].findIndex(rule => /mexico\W*\]\[data-mode/.test(rule.selectorText || "")) + 1;
   if (at < 1) at = sheet.cssRules.length;
   for (const c of COUNTRIES) for (const rule of countryStyles(c)) sheet.insertRule(rule, at++);
 }
@@ -3688,13 +3688,13 @@ const customTone = () => { const [h, s, b, c = 100] = (look.custom || "").split(
 const PRIME_BASE = ["graphite", "Graphite", [250, .06, .003, .38], [250, .12, .02, .62], [250, .12, .015], {}];   // 33.7: a little darker
 const toneOf = () => look.tone === "custom" ? customTone() : (TONES[look.skin] || []).find(([id]) => id === look.tone) || (look.skin === "prime" && look.tone !== "custom" ? PRIME_BASE : undefined);
 const isSeventh = skin => !skin || skin === "prime";   // Default is Seventh Heaven's look in its own colors
-const COLOR = /#[0-9a-f]{3,8}\u005cb|rgba?\u005c([\u005cd.,\u005cs]+\u005c)/gi;
+const COLOR = /#[0-9a-f]{3,8}\b|rgba?\([\d.,\s]+\)/gi;
 // Which of a theme's settings use each kind of color. Text and drawn pictures keep theirs, and everything else is a background.
 const TONE_ACCENTS = /^--(btn|controlborder|eco|edgeline|glow|green|heading|hint|line2?|link|logo|metal|mint|panelborder|portal|pulse|saber|selline|title|warm)$/;
 const TONE_SELS = /^--(blue|hover|plate|sel)$/;
 const TONE_KEEPS = /^--(air|boot|brick|btntext|cloud|deco|dim|focus|galaxy|hill2?|key|mblue|mdark|mred|mortar|orb|petal|platetext|seltext|shift|text|white|wings|yellow)$/;   // the M stripes keep their colors
 function readColor(text) {   // red, green, blue and how solid it is
-  if (text[0] !== "#") { const [r, g, b, a = 1] = text.match(/[\u005cd.]+/g).map(Number); return [r, g, b, a]; }
+  if (text[0] !== "#") { const [r, g, b, a = 1] = text.match(/[\d.]+/g).map(Number); return [r, g, b, a]; }
   const hex = text.length < 6 ? [...text.slice(1)].map(c => c + c).join("") : text.slice(1);
   return [0, 2, 4].map(i => parseInt(hex.slice(i, i + 2), 16)).concat(hex.length > 6 ? parseInt(hex.slice(6), 16) / 255 : 1);
 }
@@ -3709,7 +3709,7 @@ function toOklch(color) {
 function themeVars() {
   const found = {};
   for (const { selectorText: name = "", style } of document.styleSheets[0].cssRules) {
-    if (!name.startsWith(":root[data-skin=") || /\u005cs|::/.test(name) || !document.documentElement.matches(name)) continue;
+    if (!name.startsWith(":root[data-skin=") || /\s|::/.test(name) || !document.documentElement.matches(name)) continue;
     for (const key of style) if (key.startsWith("--")) found[key] = style.getPropertyValue(key).trim();
   }
   return found;
@@ -3731,11 +3731,11 @@ function makeTone(vars, [, , back, sel, accent, fixed, light = 1, con = 1]) {
   for (const [key, value] of Object.entries(vars)) {
     if (TONE_KEEPS.test(key)) continue;
     const kind = kinds[TONE_ACCENTS.test(key) || key.startsWith("--ri") ? 2 : TONE_SELS.test(key) ? 1 : 0];
-    let next = /^\u005cd+,\u005cs*\u005cd+,\u005cs*\u005cd+$/.test(value) ? change(readColor(value), kind).slice(0, 3).join(",")
+    let next = /^\d+,\s*\d+,\s*\d+$/.test(value) ? change(readColor(value), kind).slice(0, 3).join(",")
       // A picture's own colors are %23 (and rgba) inside its url(), where a # would be part of the address. Colors outside
       // it, such as a gradient after the picture (Settings in Seventh Heaven), change like any other.
-      : value.includes("url(") ? value.split(/(url\u005c((?:"[^"]*"|'[^']*'|[^)]*)\u005c))/).map((part, n) => n % 2
-        ? part.replace(COLOR, color => color[0] === "#" ? color : write(change(readColor(color), kind))).replace(/%23([0-9a-f]{6}|[0-9a-f]{3})\u005cb/gi, (all, hex) => "%23" + toHex(change(readColor("#" + hex), kind)).slice(1))
+      : value.includes("url(") ? value.split(/(url\((?:"[^"]*"|'[^']*'|[^)]*)\))/).map((part, n) => n % 2
+        ? part.replace(COLOR, color => color[0] === "#" ? color : write(change(readColor(color), kind))).replace(/%23([0-9a-f]{6}|[0-9a-f]{3})\b/gi, (all, hex) => "%23" + toHex(change(readColor("#" + hex), kind)).slice(1))
         : part.replace(COLOR, color => write(change(readColor(color), kind)))).join("")
       : value.replace(COLOR, color => write(change(readColor(color), kind)));
     if (next !== value) made[key] = next;
@@ -3778,7 +3778,7 @@ let toned = [];   // the settings that are in use now
 // their @media. Seventh Heaven's settings come from its rules too. The country themes are left alone, because flags never
 // change (their settings still follow the color set as before).
 function seventhVars() { return ruleCopies(name => name.includes(":root:not([data-skin])"), { "--base": "#030a1d", "--sel": "#3a78e0" }, true); }
-const ICON_COLORS = /#gear\u005cb|#full\u005cb|\u005c.vizbtns|\u005c.search\u005cb/;   // buttons whose icon is the text color, such as the Settings gear
+const ICON_COLORS = /#gear\b|#full\b|\.vizbtns|\.search\b/;   // buttons whose icon is the text color, such as the Settings gear
 function ruleCopies(mine, found, withSettings) {
   const rules = [];
   const read = (list, media) => {
@@ -3804,7 +3804,7 @@ function ruleCopies(mine, found, withSettings) {
 }
 function applyTone() {
   const root = document.documentElement, style = root.style, tone = toneOf(), seventh = tone && !root.dataset.skin, skin = root.dataset.skin;
-  const own = tone && skin && !COUNTRY_IDS.has(skin) && !(skin in FLAG_PLACES), mine = new RegExp('data-skin="?' + skin + '"?\u005c\u005c]');   // the browser writes them with quotes
+  const own = tone && skin && !COUNTRY_IDS.has(skin) && !(skin in FLAG_PLACES), mine = new RegExp('data-skin="?' + skin + '"?\\]');   // the browser writes them with quotes
   if (tone) root.dataset.tone = tone[0];
   else delete root.dataset.tone;
   for (const key of toned) style.removeProperty(key);
@@ -3817,7 +3817,7 @@ function applyTone() {
   sheet.textContent = rules.map(([name, keep, media]) => {
     const text = name + "{" + keep.map(([key, id, important]) => key + ":" + (made[id] || vars[id]) + (important ? "!important" : "")).join(";") + "}";
     return media ? "@media " + media + "{" + text + "}" : text;
-  }).join("\u005cn");
+  }).join("\n");
 }
 
 // No gradient buttons in any theme (33.9). A theme whose button colors (--control, --btn when pressed and --hover when pointed at)
@@ -3832,7 +3832,7 @@ function flatButtons() {
   for (const name of ["--control", "--btn", "--hover"]) {
     const value = style.getPropertyValue(name);
     if (!value.includes("gradient")) continue;
-    const stops = value.match(/#[0-9a-f]{3,8}\u005cb|rgba?\u005c([^)]*\u005c)|hsla?\u005c([^)]*\u005c)/gi) || [];
+    const stops = value.match(/#[0-9a-f]{3,8}\b|rgba?\([^)]*\)|hsla?\([^)]*\)/gi) || [];
     if (!stops.length) continue;
     root.style.setProperty(name, "color-mix(in oklab, " + stops[0] + ", " + stops[stops.length - 1] + ")");
     flatMade.add(name);
@@ -4670,7 +4670,7 @@ for (const [page, groups] of Object.entries(PAGES))
     for (const [name, text, url, tag, site, ...extra] of list) {
       // A store link, then the systems a program works on. Both are optional.
       const firefox = extra.find(part => part.startsWith("https://")), systems = extra.find(part => part !== firefox)?.split(", ") || [];
-      const [desc, ...marked] = text.replaceAll("{bs}", "\u005c\u005c").split(" | ");   // only tips have steps. {bs} is a backslash.
+      const [desc, ...marked] = text.replaceAll("{bs}", "\\").split(" | ");   // only tips have steps. {bs} is a backslash.
       // Commands between backticks are what the copy button copies, joined with & so Command Prompt runs them in order.
       // BIOS keys start with "BIOS: ..." and "Boot menu: ...". Those go in the row, and the rest are steps.
       const keys = page === "Tips" && marked[0]?.startsWith("BIOS: ") ? marked.splice(0, 2).map(text => text.replace(/^[^:]+: /, "")) : null;
@@ -4848,16 +4848,16 @@ const upFrom = p => INSIDE[p] || p;   // the page one level up, where Back goes
 // Home is first, More is last, and the rest are sorted by name. Pages that only hold other pages, like Installs, are in it too.
 const names = [HOME_PAGE, ...[...new Set([...items.map(it => it.page), ...Object.values(INSIDE), NEWS_PAGE])].filter(p => !INSIDE[p] && p !== MORE_PAGE).sort(byName), ...(pagesIn(MORE_PAGE).length ? [MORE_PAGE] : [])];
 const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g, "-");
-const host = url => new URL(url).hostname.replace(/^www\u005c./, "");
+const host = url => new URL(url).hostname.replace(/^www\./, "");
 const place = it => host(it.url);
-const isRelease = url => /^https:\u005c/\u005c/github\u005c.com\u005c/.+\u005c/releases\u005c/latest$/.test(url);
+const isRelease = url => /^https:\/\/github\.com\/.+\/releases\/latest$/.test(url);
 // Browser extensions have a link for each store instead of a Download link.
 const STORES = { "chromewebstore.google.com": ["Chrome", "Chrome Web Store"], "addons.mozilla.org": ["Firefox", "Firefox Add-ons"] };
 const isExt = it => host(it.url) in STORES;
 const stores = it => [it.url, it.firefox].filter(Boolean).map(url => [STORES[host(url)][0], url]);
 // The text that Search looks through, made once
 for (const it of items) it.find = [it.name, it.desc, ...it.steps, ...(it.keys || []), it.combo, it.page, it.group, it.tag, place(it), host(it.site)].join(" ").toLowerCase();
-for (const it of items) it.title = it.combo ? it.name.replace(/ \u005c((Linux|macOS|Windows)\u005c)$/, "") : isExt(it) ? it.name.replace(/ Extension$/, "") : it.name;
+for (const it of items) it.title = it.combo ? it.name.replace(/ \((Linux|macOS|Windows)\)$/, "") : isExt(it) ? it.name.replace(/ Extension$/, "") : it.name;
 const linkText = url => host(url) in STORES ? STORES[host(url)][1] : isRelease(url) ? "Latest GitHub Release" : host(url) === "github.com" ? "GitHub Project" : host(url);
 // Each page's categories and their items, found once. Don't change these lists.
 const lists = new Map();
@@ -5007,8 +5007,8 @@ function pointAt(row, e) {
 // Ctrl and Shift. Its last key is blank until a shortcut needs a key that isn't there, such as L. BIOS keys has both strips, because
 // it also has Macs. They're in the same place, so switching between them doesn't move anything.
 // Each row shows its keys too, so screen readers skip the strip.
-const KEY = /(Esc|F\u005cd{1,2}|Del|Volume Up|Volume Down)/;
-const JOIN = / (\u005c+|or|then) /;
+const KEY = /(Esc|F\d{1,2}|Del|Volume Up|Volume Down)/;
+const JOIN = / (\+|or|then) /;
 const BOARD = [["Esc"], ["F1", "F2", "F3", "F4"], ["F5", "F6", "F7", "F8"], ["F9", "F10", "F11", "F12"], ["Del"]];
 const COMBO = [["Ctrl", "Win", "Alt", "Shift"], ["Esc", "Tab", "Space", "Enter"], ["Left", "Down", "Up", "Right"], [""]];
 const ROLES = [["bios", "BIOS"], ["boot", "Boot Menu"]];
@@ -5116,14 +5116,14 @@ function infoLink(it, label, url, name) {
 // followed by a brace.
 const STORE_SCRIPT = String.raw`& {
   $ErrorActionPreference = 'Stop'
-  $folder = 'C:\u005cLTSC-Store'
+  $folder = 'C:\LTSC-Store'
   $microsoft = 'CN=Microsoft Corporation, O=Microsoft Corporation, L=Redmond, S=Washington, C=US'
   $apps = 'Microsoft.WindowsStore', 'Microsoft.StorePurchaseApp', 'Microsoft.DesktopAppInstaller'
 
   # Check Windows
   $user = [Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()
   if (-not $user.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) { throw 'Run PowerShell as administrator.' }
-  $windows = Get-ItemProperty 'HKLM:\u005cSOFTWARE\u005cMicrosoft\u005cWindows NT\u005cCurrentVersion'
+  $windows = Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion'
   if ($windows.EditionID -notin 'IoTEnterpriseS', 'EnterpriseS' -or $windows.CurrentBuild -ne '26100' -or $env:PROCESSOR_ARCHITECTURE -ne 'AMD64') {
     throw 'This is only for x64 Windows 11 LTSC 2024 (build 26100).'
   }
@@ -5145,7 +5145,7 @@ const STORE_SCRIPT = String.raw`& {
   foreach ($path in @($needed.FullName) + @($install.Bundle)) {
     $zip = [IO.Compression.ZipFile]::OpenRead($path)
     try {
-      $entry = $zip.Entries | Where-Object { $_.FullName.Replace('\u005c', '/') -in 'AppxManifest.xml', 'AppxMetadata/AppxBundleManifest.xml' } | Select-Object -First 1
+      $entry = $zip.Entries | Where-Object { $_.FullName.Replace('\', '/') -in 'AppxManifest.xml', 'AppxMetadata/AppxBundleManifest.xml' } | Select-Object -First 1
       if (-not $entry) { throw "$path isn't a valid package." }
       $reader = New-Object IO.StreamReader($entry.Open())
       try { $identity = ([xml]$reader.ReadToEnd()).DocumentElement.Identity } finally { $reader.Dispose() }
@@ -5254,12 +5254,12 @@ async function openNewest(e) {
     const answer = await fetch(list.replace("processFind", "processDriver") + "&rpf=1&dtid=1", { credentials: "omit", signal: AbortSignal.timeout(6000) });
     if (answer.ok) url = (await answer.text()).trim();
   } catch { /* offline, blocked or too slow */ }
-  tab.location.replace(/^https:\u005c/\u005c/www\u005c.nvidia\u005c.com\u005c/en-us\u005c/drivers\u005c/details\u005c/\u005cd+\u005c/$/.test(url) ? url : list);
+  tab.location.replace(/^https:\/\/www\.nvidia\.com\/en-us\/drivers\/details\/\d+\/$/.test(url) ? url : list);
 }
 const FINDERS = {
   AMD: {
     hint: "Ryzen 7 7800X3D, RX 9070 XT or B650",
-    list: () => AMD_DRIVERS.trim().split("\u005cn").flatMap(line => {
+    list: () => AMD_DRIVERS.trim().split("\n").flatMap(line => {
       const [folder, start, models] = line.trim().split("|"), words = /^(and|anniversary|athlon|chipset|dual|edition|max|microsoft|mobile|plus|radeon|ryzen|surface|threadripper|vega)$/;
       return models.split(" ").map(model => {
         const name = (start + model).split("-").filter(word => word && word !== "amd")
@@ -5275,7 +5275,7 @@ const FINDERS = {
   NVIDIA: {
     hint: "RTX 5070 or GTX 1660 SUPER",
     open: openNewest,
-    list: () => NVIDIA_DRIVERS.trim().split("\u005cn").flatMap(line => {
+    list: () => NVIDIA_DRIVERS.trim().split("\n").flatMap(line => {
       const [series, end, models] = line.trim().split("|");
       return models.split(", ").map(model => {
         const [name, id] = model.split("=");
@@ -5288,7 +5288,7 @@ const FINDERS = {
 const squash = text => text.toLowerCase().replace(/[^a-z0-9]/g, "");
 // Up to six matches. Names that end with what was typed are first, then names with it all together, then the shortest ones.
 function findDrivers(name, text) {
-  const finder = FINDERS[name], words = text.toLowerCase().split(/\u005cs+/).map(squash).filter(word => word && !["amd", "nvidia", "intel"].includes(word)), all = words.join("");
+  const finder = FINDERS[name], words = text.toLowerCase().split(/\s+/).map(squash).filter(word => word && !["amd", "nvidia", "intel"].includes(word)), all = words.join("");
   if (all.length < 2) return [];
   if (finder.search) return [finder.search(text.trim())];
   finder.all ||= finder.list().map(([title, url]) => ({ title, url, key: squash(title) }));
@@ -5356,13 +5356,13 @@ const GUIDES = {
         ["Try Store on LTSC first. This method should be more reliable, because it installs the Store from files instead of relying on that command. It can still fail, and it hasn't been tested on a real PC, so back up your files first."],
         ["It's only for x64 Windows 11 LTSC 2024, build 26100. Sign in with the administrator account that will use the Store. Connect to the internet, install every Windows update, then restart."],
         ["Download LTSC-Add-MicrosoftStore-24H2.zip (about 411 MB). It's from minihub on GitHub, not Microsoft.", "Download page", "https://github.com/minihub/LTSC-Add-MicrosoftStore/releases/tag/LTSC-Add-MicrosoftStore-24H2"],
-        ["Right-click the ZIP, choose Extract All, and use this as the folder: `C:\u005c\u005cLTSC-Store`"],
+        ["Right-click the ZIP, choose Extract All, and use this as the folder: `C:\\LTSC-Store`"],
         ["Don't run Add-Store.cmd. It skips two of the packages in the ZIP. The script below uses them."],
         ["Search for PowerShell in Start, right-click it and choose Run as administrator."],
         ["Copy this script, paste it into PowerShell and press Enter. If PowerShell warns about pasting several lines, choose to paste anyway. It checks Windows, the files and that every package says it's from Microsoft before it installs anything. Windows checks each package's signature as it's installed.", "", "", STORE_SCRIPT],
         ["If it stops, read the message. If that happens before it says Installing, it hasn't installed anything. Otherwise, some apps may already be installed. It's OK to run it again, because it skips those."],
         ["When it says Done, check for any warnings, then restart. Open the Store and install all its updates. Open it again and check until there are no more."],
-        ["Once the Store works, you can delete the ZIP and this folder: `C:\u005c\u005cLTSC-Store`"]
+        ["Once the Store works, you can delete the ZIP and this folder: `C:\\LTSC-Store`"]
       ]
     }
   ]
@@ -6131,7 +6131,7 @@ function getLook() {
   // A theme with --shift (two colors) fades its last ribbon from one to the other and back, in 64 steps made as they're
   // needed. A chosen Second Color is used right away and stays (33.7): it used to wait for this fade, up to 12 seconds, and
   // then came in 32 visible steps.
-  const pair = picked ? [] : style.getPropertyValue("--shift").trim().split(/\u005cs+/);
+  const pair = picked ? [] : style.getPropertyValue("--shift").trim().split(/\s+/);
   if (pair.length === 2) {
     const [from, to] = pair.map(color => [1, 3, 5].map(n => parseInt(color.slice(n, n + 2), 16))), steps = [];
     vizLook.shift = k => steps[k] ||= Array.from({ length: 256 }, (_, n) => faded("#" + from.map((v, i) => Math.round(v + (to[i] - v) * k / 64).toString(16).padStart(2, "0")).join(""), n / 255));
@@ -6216,7 +6216,7 @@ function drawCode(c, w, h, unit, t, light, step) {
   const size = Math.max(13, unit / 24), cols = Math.ceil(w / size), rows = Math.ceil(h / size);
   while (vizRain.length < cols) vizRain.push([.5 + Math.random(), Math.random(), 8 + Math.floor(Math.random() * 22), Math.random() * 1000]);
   const pick = n => GLYPHS[(Math.imul(n | 0, 2654435761) >>> 0) % GLYPHS.length];
-  c.font = size + "px \u005c"Cascadia Mono\u005c", Consolas, \u005c"MS Gothic\u005c", monospace";
+  c.font = size + "px \"Cascadia Mono\", Consolas, \"MS Gothic\", monospace";
   c.textAlign = "center";
   c.textBaseline = "top";
   for (let col = 0; col < cols; col++) {
@@ -6394,7 +6394,7 @@ function startFade() {
 // Searching doesn't fade, because it would flicker while typing.
 function render(fade = false) {
   clearPick();
-  const words = $("q").value.trim().toLowerCase().split(/\u005cs+/).filter(Boolean);
+  const words = $("q").value.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const list = $("list"), view = words.length ? "search" : page + "/" + (group || "");
   if (!fade) endFade();
   else if (view !== shownView) {
@@ -6598,9 +6598,9 @@ $("q").addEventListener("input", () => render());
     if (was !== null && Math.abs(was - now) > 1 && fadeTime) {
       clock.animate({ transform: ["translateX(" + (was - now) + "px)", "none"] }, SLIDE);
       // A theme's own shape (Seventh Heaven's slant) opens the same way: its left points start further right.
-      const shape = getComputedStyle(search).clipPath, d = wasSearch - nowSearch, poly = shape.match(/^polygon\u005c((.*)\u005c)$/);
-      const from = shape === "none" ? "inset(0 0 0 " + d + "px)" : poly && poly[1].split(/,\u005cs*/).map(point => {
-        const [x, ...y] = point.split(/ (?![^(]*\u005c))/);
+      const shape = getComputedStyle(search).clipPath, d = wasSearch - nowSearch, poly = shape.match(/^polygon\((.*)\)$/);
+      const from = shape === "none" ? "inset(0 0 0 " + d + "px)" : poly && poly[1].split(/,\s*/).map(point => {
+        const [x, ...y] = point.split(/ (?![^(]*\))/);
         return (x.includes("100%") ? x : "calc(" + x + " + " + d + "px)") + " " + y.join(" ");
       }).join(", ");
       if (d > 1) search.animate(from ? { clipPath: [shape === "none" ? from : "polygon(" + from + ")", shape === "none" ? "inset(0)" : shape] } : { opacity: [0, 1] }, SLIDE);
@@ -6643,7 +6643,7 @@ $("q").addEventListener("input", () => render());
   const pull = el("div");
   pull.id = "pull";
   pull.setAttribute("aria-hidden", "true");
-  pull.innerHTML = "<svg viewBox=\u005c"0 0 20 20\u005c"><path d=\u005c"M15.500 10a5.500 5.500 0 1 1-1.600-3.900M14.500 2.800v3.600h-3.600\u005c"/></svg>";
+  pull.innerHTML = "<svg viewBox=\"0 0 20 20\"><path d=\"M15.500 10a5.500 5.500 0 1 1-1.600-3.900M14.500 2.800v3.600h-3.600\"/></svg>";
   document.body.append(pull);
   const READY = 110;
   let start = null, dist = 0;
@@ -6834,9 +6834,9 @@ function drawGear() {
   // Another theme's marker for this one (see Theme Marker)
   const markOther = window.markFrom && markFrom[look.skin], otherMark = markOther && (on => markOther === "default" ? markOf("", on, look.tone) : markOf(markOther, on));   // Seventh Heaven's diamond takes the color set
   if (center === "marker" || center === "custom") {   // the marker (the owner's image, another theme's or its own), or the owner's gear picture
-    const picture = (center === "custom" ? (window.customGears && customGears[look.skin]) || "" : (window.customMarks && customMarks[look.skin]) || (otherMark ? otherMark(true) : markOf(look.skin, true, look.tone))).match(/url\u005c("?(.*?)"?\u005c)$/);
+    const picture = (center === "custom" ? (window.customGears && customGears[look.skin]) || "" : (window.customMarks && customMarks[look.skin]) || (otherMark ? otherMark(true) : markOf(look.skin, true, look.tone))).match(/url\("?(.*?)"?\)$/);
     const image = document.createElementNS("http://www.w3.org/2000/svg", "image");
-    if (picture) image.setAttribute("href", picture[1].replace(/\u005c\u005c"/g, "\u005c""));
+    if (picture) image.setAttribute("href", picture[1].replace(/\\"/g, "\""));
     for (const [key, value] of [["x", 6.2], ["y", 6.2], ["width", 11.6], ["height", 11.6]]) image.setAttribute(key, value);
     $("emblemcolors").append(image);
   }
@@ -6858,8 +6858,8 @@ function drawGear() {
   else root.style.removeProperty("--gearcolor");
   root.toggleAttribute("data-gearcolor", !!gearTint);   // Seventh Heaven shows it next to its own marker
   // The tab's icon is the theme's marker, or the owner's own marker image.
-  const icon = (chosen || markOf(look.skin, true, look.tone)).match(/url\u005c("?(.*?)"?\u005c)$/);
-  if (icon) $("favicon").href = icon[1].replace(/\u005c\u005c"/g, "\u005c"");
+  const icon = (chosen || markOf(look.skin, true, look.tone)).match(/url\("?(.*?)"?\)$/);
+  if (icon) $("favicon").href = icon[1].replace(/\\"/g, "\"");
   // Page Background: the owner's own picture for this theme
   const backdrop = window.customBgs && (customBgs[look.skin] || bgFill(bgColors[look.skin]));   // a picture, a color or two colors
   if (backdrop) document.documentElement.style.setProperty("--userbg", backdrop);
@@ -6985,7 +6985,7 @@ function tonedMark(skin, tone) {
 }
 function drawMark(list) {
   const shapes = list.map(([fill, d]) => "<path " + (fill[0] === "-" ? "stroke='none' " : "") + "fill='" + fill.replace("-", "") + "' d='" + d + "'/>").join("");   // a color that starts with - has no dark edge
-  return "url(\u005c"data:image/svg+xml," + encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' viewBox='-1 -1 26 26'><g fill-rule='evenodd' stroke='#0b0d24' stroke-width='1.4' stroke-linejoin='round' paint-order='stroke'>" + shapes + "</g></svg>") + "\u005c")";
+  return "url(\"data:image/svg+xml," + encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' viewBox='-1 -1 26 26'><g fill-rule='evenodd' stroke='#0b0d24' stroke-width='1.4' stroke-linejoin='round' paint-order='stroke'>" + shapes + "</g></svg>") + "\")";
 }
 
 // Settings: each choice is saved in this browser, if it allows that.
@@ -7211,7 +7211,7 @@ function showTip(label) {
   tipFor = label;
   const tip = $("tip"), gap = 10;
   (label.closest("dialog") || settings).append(tip);   // an open dialog is in front of everything outside it
-  const [head, ...rest] = label.dataset.tip.split("\u005cn");
+  const [head, ...rest] = label.dataset.tip.split("\n");
   if (rest.length) tip.replaceChildren(el("b", "", head), ...rest.map((line, n) => el("span", n < rest.length - 1 ? "when" : "", line)));
   else tip.textContent = head;
   tip.hidden = false;
@@ -7245,7 +7245,7 @@ for (const [value, name, based, [title, maker, when, ...facts]] of THEMES) {
   label.append(el("span", "name", name));
   // Each time the tooltip shows, it has the next fact.
   let fact = -1;
-  const nextFact = () => { fact = (fact + 1) % facts.length; label.dataset.tip = [title, maker, when, facts[fact]].join("\u005cn"); };
+  const nextFact = () => { fact = (fact + 1) % facts.length; label.dataset.tip = [title, maker, when, facts[fact]].join("\n"); };
   nextFact();
   label.addEventListener("mouseenter", nextFact);
   input.addEventListener("focus", nextFact);
@@ -7256,7 +7256,7 @@ for (const [value, name, based, [title, maker, when, ...facts]] of THEMES) {
   input.value = value;
   input.autocomplete = "off";
   input.checked = look.skin === value;
-  input.setAttribute("aria-description", [title, maker, when, ...facts].join(". ").replace(/\u005c.\u005c./g, "."));
+  input.setAttribute("aria-description", [title, maker, when, ...facts].join(". ").replace(/\.\./g, "."));
   input.addEventListener("change", async () => {
     if (!await okToSwitch(value)) return;
     $("custom").hidden = true;   // another theme closes the Custom Colors sliders, like a colorway does (34.5)
@@ -7411,7 +7411,7 @@ $("skin").addEventListener("keydown", async e => {
   e.preventDefault();
   const name = label.querySelector(".name").textContent, keep = label.dataset.tip;
   if (!await copyText(name, e.target)) return;
-  label.dataset.tip = "Copied\u005cn" + name;
+  label.dataset.tip = "Copied\n" + name;
   showTip(label);
   setTimeout(() => { label.dataset.tip = keep; if (tipFor === label) hideTip(); }, 1400);
 });
@@ -7420,7 +7420,7 @@ showTones();
 function findable(text) { return text.normalize("NFD").toLowerCase().replace(/[^a-z0-9]/g, ""); }
 // Show only the themes whose name or source has every word that was typed.
 function filterThemes() {
-  const words = $("themefind").value.split(/\u005cs+/).map(findable).filter(Boolean), labels = themeLabels();
+  const words = $("themefind").value.split(/\s+/).map(findable).filter(Boolean), labels = themeLabels();
   if (!words.length) { showGroups(true); $("themenone").hidden = true; return; }   // back to the categories as they were
   for (const label of labels) label.hidden = !words.every(word => label.dataset.find.includes(word));
   for (const head of skinHeads) head.hidden = true;   // searching shows matches from every category
@@ -7565,7 +7565,7 @@ function choosePicture(accept, most, done, back) {
     const file = input.files[0];
     if (!file || file.size > most) return back();
     const reader = new FileReader();
-    reader.onload = () => done("url(\u005c"" + reader.result + "\u005c")");
+    reader.onload = () => done("url(\"" + reader.result + "\")");
     reader.onerror = back;
     reader.readAsDataURL(file);
   });
@@ -7611,7 +7611,7 @@ function cssHex(name, fallback) {
   return toHex(readColor(getComputedStyle(document.documentElement).getPropertyValue(name).trim().match(COLOR)?.[0] || fallback));
 }
 function showVizColor() {
-  const [a, b] = (vizColors[look.skin] || "").split(" "), shift = getComputedStyle(document.documentElement).getPropertyValue("--shift").trim().split(/\u005cs+/), extra = vizExtra[look.skin] || {};
+  const [a, b] = (vizColors[look.skin] || "").split(" "), shift = getComputedStyle(document.documentElement).getPropertyValue("--shift").trim().split(/\s+/), extra = vizExtra[look.skin] || {};
   // Background and Dots and Rain: the theme's darkest color and the first color, until chosen
   if (extra.back) document.documentElement.style.setProperty("--vizback", extra.back);
   else document.documentElement.style.removeProperty("--vizback");
@@ -7896,7 +7896,7 @@ const saveLetters = () => { try { localStorage.setItem("win-fresh-letters", JSON
 function letterPicture(text, color) {
   const svg = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><text x='12' y='12' dy='.36em' text-anchor='middle' font-family='Bahnschrift,Segoe UI,Arial,sans-serif' font-weight='700' letter-spacing='-.5' font-size='" + (text.length > 1 ? 16 : 22)
     + "' fill='" + color + "' stroke='rgba(0,0,0,.4)' stroke-width='.8' paint-order='stroke'>" + text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/'/g, "&#39;") + "</text></svg>";
-  return "url(\u005c"data:image/svg+xml," + encodeURIComponent(svg) + "\u005c")";
+  return "url(\"data:image/svg+xml," + encodeURIComponent(svg) + "\")";
 }
 for (const skin in ownLetters.mark) customMarks[skin] = letterPicture(ownLetters.mark[skin], "#eef2f7");
 const lettersFrom = box => [...box.value.trim()].slice(0, 2).join("");
@@ -7949,13 +7949,13 @@ const saveMarkColors = () => { try { localStorage.setItem("win-fresh-mark-colors
 const isFlagTheme = skin => COUNTRY_IDS.has(skin) || skin in FLAG_PLACES;
 const tintedMark = (value, url) => window.markColors && markColors[value] && !isFlagTheme(value) ? tintMark(url, markColors[value]) : url;
 function tintMark(url, color) {
-  const src = (url.match(/^url\u005c("?(.*?)"?\u005c)$/) || [])[1];
+  const src = (url.match(/^url\("?(.*?)"?\)$/) || [])[1];
   if (!src) return url;
   const [r, g, b] = [1, 3, 5].map(i => parseInt(color.slice(i, i + 2), 16) / 255 * 1.6);   // a little brighter, so mid-tones show the color
   const row = c => [.2126 * c, .7152 * c, .0722 * c].map(x => x.toFixed(3)).join(" ") + " 0 0";
   const svg = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><filter id='t' color-interpolation-filters='sRGB'><feColorMatrix type='matrix' values='" + row(r) + " " + row(g) + " " + row(b) + " 0 0 0 1 0'/></filter>"
-    + "<image width='100' height='100' preserveAspectRatio='xMidYMid meet' href='" + src.replace(/\u005c\u005c"/g, "\u005c"").replace(/'/g, "%27") + "' filter='url(#t)'/></svg>";   // encodeURIComponent below turns the # into %23
-  return "url(\u005c"data:image/svg+xml," + encodeURIComponent(svg) + "\u005c")";
+    + "<image width='100' height='100' preserveAspectRatio='xMidYMid meet' href='" + src.replace(/\\"/g, "\"").replace(/'/g, "%27") + "' filter='url(#t)'/></svg>";   // encodeURIComponent below turns the # into %23
+  return "url(\"data:image/svg+xml," + encodeURIComponent(svg) + "\")";
 }
 function showMarkColors() {
   const skin = look.skin;
@@ -8064,7 +8064,7 @@ function saveClock() {
 $("clockon").addEventListener("change", e => { clockOn = e.target.checked; saveClock(); });
 // Up to six matching time zones, by city or region. This PC is always one choice.
 $("zonefind").addEventListener("input", () => {
-  const words = $("zonefind").value.split(/\u005cs+/).map(findable).filter(Boolean);
+  const words = $("zonefind").value.split(/\s+/).map(findable).filter(Boolean);
   const found = words.length ? ["", ...ZONES].filter(zone => words.every(word => findable(zone ? zone + " " + zoneName(zone) : "this pc local").includes(word))).slice(0, 6) : [];
   $("zonefound").replaceChildren(...found.map(zone => {
     const b = el("button", "", zone ? zoneName(zone) + " (" + zone.split("/")[0].replace(/_/g, " ") + ")" : "This PC");
@@ -8191,7 +8191,7 @@ const osOf = colors => Object.keys(OS_COLORS).find(name => OS_COLORS[name].some(
 const HEX = /^#[0-9a-f]{6}$/i;
 // One of the page's colors as a solid color. A gradient uses its first color, and see-through colors go over another one.
 function solid(value, under) {
-  const color = /#[0-9a-f]{3,8}\u005cb|rgba?\u005c([^)]*\u005c)/i.exec(value)?.[0];
+  const color = /#[0-9a-f]{3,8}\b|rgba?\([^)]*\)/i.exec(value)?.[0];
   if (!color) return under;
   const c = el("canvas").getContext("2d", { willReadFrequently: true });
   c.fillStyle = under;
@@ -8633,7 +8633,7 @@ async function themeFiles(kind, d, now = new Date()) {
   const at = MAKERS[kind].at, colors = {}, theme = { colors }, files = [];
   for (const part of partsFor(kind)) for (const name of part[at]) colors[name] = kind === "Chrome" ? rgb(d.colors[part[0]]) : d.colors[part[0]];
   if (kind === "Firefox") Object.assign(colors, d.more);
-  const name = d.name.replace(/[\u005cu0000-\u005cu001f\u005cu007f]/g, " ").replaceAll("__MSG_", "").trim().slice(0, 45) || "My Theme";
+  const name = d.name.replace(/[\u0000-\u001f\u007f]/g, " ").replaceAll("__MSG_", "").trim().slice(0, 45) || "My Theme";
   const manifest = {
     manifest_version: kind === "Chrome" ? 3 : 2,
     name,
@@ -8650,7 +8650,7 @@ async function themeFiles(kind, d, now = new Date()) {
     manifest.browser_specific_settings = { gecko: { id: "theme-" + d.id + "-" + letters + "@os-fresh" } };
   }
   manifest.theme = theme;
-  return [["manifest.json", new TextEncoder().encode(JSON.stringify(manifest, null, 2) + "\u005cn")], ...files];
+  return [["manifest.json", new TextEncoder().encode(JSON.stringify(manifest, null, 2) + "\n")], ...files];
 }
 // ---------- Firefox Color links ----------
 // Firefox Color's links have a theme in MessagePack, inside an LZMA file, as base64 that works in links (json-url's lzma format).
@@ -9106,7 +9106,7 @@ $("nav").addEventListener("wheel", e => {
 // The puzzle button with the animation's options opens Home Options. It shows tiles over the animation: links, folders that
 // open like a phone's, and widgets for the time, weather, calendar, notes, bookmarks and news. Everything is kept in this
 // browser (win-fresh-home), never in this file. Weather uses Open-Meteo, which needs no account. Most news sites don't let
-// pages read their feeds, so News can use a feed proxy (see files\u005cfeed-proxy-worker.js). The greeting above the animation is
+// pages read their feeds, so News can use a feed proxy (see files\feed-proxy-worker.js). The greeting above the animation is
 // set here too. Names and text from the owner or a feed are only ever shown as text.
 const HOME_KEY = "win-fresh-home";
 const TILE_TYPES = [["bookmarks", "Bookmarks"], ["calendar", "Calendar"], ["clock", "Clock"], ["folder", "Folder"], ["link", "Link"], ["news", "News"],
@@ -9176,7 +9176,7 @@ function sayDash(text) {
   clearTimeout(sayDash.timer);
   if (text) sayDash.timer = setTimeout(() => { say.hidden = true; }, 5000);
 }
-const safeUrl = text => { const url = String(text || "").trim(); if (!url) return ""; const full = /^[a-z][a-z0-9+.-]*:/i.test(url) ? url : "https://" + url; return /^https?:\u005c/\u005c//i.test(full) ? full : ""; };
+const safeUrl = text => { const url = String(text || "").trim(); if (!url) return ""; const full = /^[a-z][a-z0-9+.-]*:/i.test(url) ? url : "https://" + url; return /^https?:\/\//i.test(full) ? full : ""; };
 const dayKey = date => date.getFullYear() + "-" + String(date.getMonth() + 1).padStart(2, "0") + "-" + String(date.getDate()).padStart(2, "0");
 function download(text, name, type) { saveFile(new Blob([text], { type }), name); }
 // Ask for a file, then hand its text to use.
@@ -9200,7 +9200,7 @@ function showGreeting() {
   const day = Math.floor((Date.now() - new Date().getTimezoneOffset() * 6e4) / 864e5), [said, by] = SAYINGS[day % SAYINGS.length];
   greet.replaceChildren();
   if (mode === "greeting" || mode === "both") greet.append(el("span", "hello", hello));
-  if (mode === "quote" || mode === "both") greet.append(el("span", "saying", said + " \u005cu2014 " + by));
+  if (mode === "quote" || mode === "both") greet.append(el("span", "saying", said + " \u2014 " + by));
   if (mode === "text" && text.trim()) greet.append(el("span", "hello", text.trim()));
   greet.hidden = !greet.childElementCount;
   $("list").parentElement.classList.toggle("nobar", home.greet.bar === "hidden");
@@ -9423,7 +9423,7 @@ function tileIcon(tile) {
   box.textContent = tile.iconText || letters(tile);
   return box;
 }
-const letters = tile => (tile.name || "?").trim().split(/\u005cs+/).slice(0, 2).map(word => word[0]).join("").toUpperCase() || "?";
+const letters = tile => (tile.name || "?").trim().split(/\s+/).slice(0, 2).map(word => word[0]).join("").toUpperCase() || "?";
 // Solid tiles need text that's easy to read on their color.
 function inkFor(tile) {
   const color = tile.color || home.layout.color;
@@ -9869,14 +9869,14 @@ function fillWeather(body, data) {
   const unit = home.weather.unit === "c" ? "C" : "F", [, words, icon] = weatherKind(data.current.weather_code);
   const now = el("div", "wnow"), pic = el("span", "wpic");
   pic.innerHTML = dashIcon(icon);
-  now.append(pic, el("span", "big", Math.round(data.current.temperature_2m) + "\u005cu00b0" + unit), el("span", "small", words));
-  const where = el("p", "small", home.weather.name + " \u005cu00b7 Wind " + Math.round(data.current.wind_speed_10m) + (unit === "C" ? " km/h" : " mph") + " \u005cu00b7 Humidity " + data.current.relative_humidity_2m + "%");
+  now.append(pic, el("span", "big", Math.round(data.current.temperature_2m) + "\u00b0" + unit), el("span", "small", words));
+  const where = el("p", "small", home.weather.name + " \u00b7 Wind " + Math.round(data.current.wind_speed_10m) + (unit === "C" ? " km/h" : " mph") + " \u00b7 Humidity " + data.current.relative_humidity_2m + "%");
   const days = el("div", "wdays");
   data.daily.time.slice(1, 5).forEach((day, n) => {
     const box = el("div", "wday"), small = el("span", "wpic");
     small.innerHTML = dashIcon(weatherKind(data.daily.weather_code[n + 1])[2]);
     box.append(el("span", "", new Date(day + "T12:00").toLocaleDateString([], { weekday: "short" })), small,
-      el("span", "", Math.round(data.daily.temperature_2m_max[n + 1]) + "\u005cu00b0 / " + Math.round(data.daily.temperature_2m_min[n + 1]) + "\u005cu00b0"));
+      el("span", "", Math.round(data.daily.temperature_2m_max[n + 1]) + "\u00b0 / " + Math.round(data.daily.temperature_2m_min[n + 1]) + "\u00b0"));
     days.append(box);
   });
   body.append(now, where, days);
@@ -9997,9 +9997,9 @@ function drawCalendar(body, tile, editing, menu) {
   });
   body.append(form);
 }
-const icsText = text => text.replace(/\u005c\u005c/g, "\u005c\u005c\u005c\u005c").replace(/;/g, "\u005c\u005c;").replace(/,/g, "\u005c\u005c,").replace(/\u005cn/g, "\u005c\u005cn");
+const icsText = text => text.replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\n/g, "\\n");
 function exportCalendar() {
-  const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\u005c.\u005cd+/, "");
+  const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d+/, "");
   const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//OS_Fresh//Home//EN"];
   for (const x of home.events) {
     const date = x.date.replace(/-/g, "");
@@ -10007,28 +10007,28 @@ function exportCalendar() {
       "SUMMARY:" + icsText(x.title), "END:VEVENT");
   }
   lines.push("END:VCALENDAR");
-  download(lines.join("\u005cr\u005cn") + "\u005cr\u005cn", "os-fresh-calendar.ics", "text/calendar");
+  download(lines.join("\r\n") + "\r\n", "os-fresh-calendar.ics", "text/calendar");
   sayDash("Saved " + plural(home.events.length, "entry", "entries") + " as os-fresh-calendar.ics.");
 }
 function importCalendar() {
   pickFile(".ics,.json,text/calendar,application/json", text => {
     let added = [];
     if (/BEGIN:VCALENDAR/i.test(text)) {
-      const lines = text.replace(/\u005cr?\u005cn[ \u005ct]/g, "").split(/\u005cr?\u005cn/);
+      const lines = text.replace(/\r?\n[ \t]/g, "").split(/\r?\n/);
       let item = null;
       for (const line of lines) {
         if (/^BEGIN:VEVENT/i.test(line)) item = {};
         else if (/^END:VEVENT/i.test(line) && item) { if (item.date && item.title) added.push(item); item = null; }
         else if (item && /^DTSTART/i.test(line)) {
-          const m = line.slice(line.indexOf(":") + 1).match(/^(\u005cd{4})(\u005cd{2})(\u005cd{2})(?:T(\u005cd{2})(\u005cd{2})\u005cd{2}(Z)?)?/);
+          const m = line.slice(line.indexOf(":") + 1).match(/^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})\d{2}(Z)?)?/);
           if (!m) continue;
           const at = m[6] ? new Date(Date.UTC(+m[1], m[2] - 1, +m[3], +m[4], +m[5])) : new Date(+m[1], m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0));
           item.date = dayKey(at);
           item.time = m[4] ? String(at.getHours()).padStart(2, "0") + ":" + String(at.getMinutes()).padStart(2, "0") : "";
-        } else if (item && /^SUMMARY/i.test(line)) item.title = line.slice(line.indexOf(":") + 1).replace(/\u005c\u005cn/gi, " ").replace(/\u005c\u005c([,;\u005c\u005c])/g, "$1").slice(0, 200);
+        } else if (item && /^SUMMARY/i.test(line)) item.title = line.slice(line.indexOf(":") + 1).replace(/\\n/gi, " ").replace(/\\([,;\\])/g, "$1").slice(0, 200);
       }
     } else {
-      try { added = JSON.parse(text).filter(x => x && /^\u005cd{4}-\u005cd{2}-\u005cd{2}$/.test(x.date) && x.title); } catch (e) { return sayDash("That isn't a calendar file."); }
+      try { added = JSON.parse(text).filter(x => x && /^\d{4}-\d{2}-\d{2}$/.test(x.date) && x.title); } catch (e) { return sayDash("That isn't a calendar file."); }
     }
     const have = new Set(home.events.map(x => x.date + x.time + x.title));
     added = added.filter(x => !have.has(x.date + (x.time || "") + x.title)).map(x => ({ id: newId(), date: x.date, time: x.time || "", title: String(x.title) }));
@@ -10063,12 +10063,12 @@ function newNoteName(now = new Date()) {
   while (home.notes.some(x => x.name === numbered(n))) n++;
   return numbered(n);
 }
-const noteName = note => (note.name || "").trim() || note.text.split("\u005cn")[0].trim().slice(0, 40) || "Untitled Note";
+const noteName = note => (note.name || "").trim() || note.text.split("\n")[0].trim().slice(0, 40) || "Untitled Note";
 function drawNotes(body, tile, editing, menu) {
   menu.push(["Import Notes", () => pickFile(".txt,.md,.json,text/plain,application/json", (text, file) => {
       let added = [];
-      if (/\u005c.json$/i.test(file)) { try { added = JSON.parse(text).filter(x => x && typeof x.text === "string").map(x => ({ id: newId(), name: String(x.name || "").slice(0, 60), text: x.text })); } catch (e) { return sayDash("That isn't a notes file."); } }
-      else added = [{ id: newId(), name: file.replace(/\u005c.[^.]+$/, "").slice(0, 60), text: text.slice(0, 100000) }];
+      if (/\.json$/i.test(file)) { try { added = JSON.parse(text).filter(x => x && typeof x.text === "string").map(x => ({ id: newId(), name: String(x.name || "").slice(0, 60), text: x.text })); } catch (e) { return sayDash("That isn't a notes file."); } }
+      else added = [{ id: newId(), name: file.replace(/\.[^.]+$/, "").slice(0, 60), text: text.slice(0, 100000) }];
       home.notes.push(...added);
       if (added.length) tile.note = added[added.length - 1].id;
       saveHome();
@@ -10619,8 +10619,8 @@ function drawMarks(body, tile, editing, menu) {
     drawTiles();
     sayDash("Added " + plural(added.length, "bookmark", "bookmarks") + ".");
   })], ["Export Bookmarks", () => {
-    const rows = home.marks.map(m => "    <DT><A HREF=\u005c"" + m.url.replace(/"/g, "%22") + "\u005c">" + m.name.replace(/&/g, "&amp;").replace(/</g, "&lt;") + "</A>").join("\u005cn");
-    download("<!DOCTYPE NETSCAPE-Bookmark-file-1>\u005cn<META HTTP-EQUIV=\u005c"Content-Type\u005c" CONTENT=\u005c"text/html; charset=UTF-8\u005c">\u005cn<TITLE>Bookmarks</TITLE>\u005cn<H1>Bookmarks</H1>\u005cn<DL><p>\u005cn" + rows + "\u005cn</DL><p>\u005cn", "os-fresh-bookmarks.html", "text/html");
+    const rows = home.marks.map(m => "    <DT><A HREF=\"" + m.url.replace(/"/g, "%22") + "\">" + m.name.replace(/&/g, "&amp;").replace(/</g, "&lt;") + "</A>").join("\n");
+    download("<!DOCTYPE NETSCAPE-Bookmark-file-1>\n<META HTTP-EQUIV=\"Content-Type\" CONTENT=\"text/html; charset=UTF-8\">\n<TITLE>Bookmarks</TITLE>\n<H1>Bookmarks</H1>\n<DL><p>\n" + rows + "\n</DL><p>\n", "os-fresh-bookmarks.html", "text/html");
     sayDash("Saved " + plural(home.marks.length, "bookmark", "bookmarks") + " as os-fresh-bookmarks.html.");
   }]);
   const list = el("ul", "marklist");
@@ -10652,7 +10652,7 @@ function drawMarks(body, tile, editing, menu) {
     e.preventDefault();
     const address = safeUrl(url.value);
     if (!address) return sayDash("Type a web address that starts with http or https.");
-    home.marks.push({ name: name.value.trim() || address.replace(/^https?:\u005c/\u005c/(www\u005c.)?/, "").replace(/\u005c/$/, ""), url: address });
+    home.marks.push({ name: name.value.trim() || address.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, ""), url: address });
     saveHome();
     drawTiles();
     dash.querySelector(".markform input")?.focus();
@@ -10682,7 +10682,7 @@ function drawNews(body, tile, editing, menu) {
 }
 // 35.3: each story keeps a short summary for the News page, as plain text. A feed's HTML is read in a page of its own that
 // never runs or loads anything, and only its text is kept.
-const plainText = html => (new DOMParser().parseFromString(html, "text/html").body.textContent || "").replace(/\u005cs+/g, " ").trim();
+const plainText = html => (new DOMParser().parseFromString(html, "text/html").body.textContent || "").replace(/\s+/g, " ").trim();
 function getNews() {
   if (getNews.running) return getNews.running;
   newsBusy = true;
@@ -10733,7 +10733,7 @@ function fillNews(body, cache) {
     const li = el("li"), a = el("a", "", item.title);
     a.href = item.link;
     a.rel = "noopener noreferrer";
-    li.append(a, el("span", "small", item.source + (item.date ? " \u005cu00b7 " + ago(item.date) : "")));
+    li.append(a, el("span", "small", item.source + (item.date ? " \u00b7 " + ago(item.date) : "")));
     list.append(li);
   }
   body.append(list);
@@ -10747,10 +10747,10 @@ function blockedNote(names, where) {
 // Feed lines from a text box: a name, a bar, then the address. A line without a name uses the site's.
 // Lines that aren't a real address are skipped (35.3).
 const hostOf = url => { try { return new URL(url).hostname; } catch (e) { return ""; } };
-const parseFeeds = text => text.split("\u005cn").map(line => {
+const parseFeeds = text => text.split("\n").map(line => {
   const [a, b] = line.includes("|") ? line.split("|") : ["", line], url = safeUrl(b);
-  if (!url || /\u005cs/.test(url) || !/^[a-z0-9-]+(\u005c.[a-z0-9-]+)+$/i.test(hostOf(url))) return null;   // 35.4: a real host, such as example.com
-  return { name: a.trim() || hostOf(url).replace(/^www\u005c./, ""), url };
+  if (!url || /\s/.test(url) || !/^[a-z0-9-]+(\.[a-z0-9-]+)+$/i.test(hostOf(url))) return null;   // 35.4: a real host, such as example.com
+  return { name: a.trim() || hostOf(url).replace(/^www\./, ""), url };
 }).filter(Boolean);
 
 // ---------- the News page (35.3) ----------
@@ -10823,7 +10823,7 @@ function drawReader() {
     b.dataset.key = "story:" + s.link;
     b.classList.toggle("unread", !newsRead.has(s.link));
     b.setAttribute("aria-pressed", String(readerStory === s.link));
-    b.append(el("span", "rfrom", s.source + (s.date ? " \u005cu00b7 " + ago(s.date) : "")), el("span", "rtitle", s.title), ...(s.summary ? [el("span", "rsnip", s.summary)] : []));
+    b.append(el("span", "rfrom", s.source + (s.date ? " \u00b7 " + ago(s.date) : "")), el("span", "rtitle", s.title), ...(s.summary ? [el("span", "rsnip", s.summary)] : []));
     stories.append(b);
   }
   if (!shown.length) stories.append(el("p", "dashnote", fresh ? "No stories here right now." : "Getting the news..."));
@@ -10840,7 +10840,7 @@ function drawReader() {
     const unreadB = button("more plain", "Mark as Unread", () => { newsRead.delete(story.link); saveRead(); readerStory = ""; drawReader(); list.querySelector("[data-key='story:" + CSS.escape(story.link) + "']")?.focus(); });
     const row = el("div", "rbtns");
     row.append(open, unreadB);
-    pane.append(back, el("p", "rfrom", story.source + (story.date ? " \u005cu00b7 " + new Date(story.date).toLocaleString([], { dateStyle: "medium", timeStyle: "short" }) : "")),
+    pane.append(back, el("p", "rfrom", story.source + (story.date ? " \u00b7 " + new Date(story.date).toLocaleString([], { dateStyle: "medium", timeStyle: "short" }) : "")),
       el("h3", "", story.title), el("p", "rsum", story.summary || "This story has no summary. Open the article to read it."), row);
     reader.classList.add("reading");
   } else pane.append(el("p", "rnone", shown.length ? "Choose a story to read it here." : ""));
@@ -10940,7 +10940,7 @@ function openNewsSettings() {
   const ownSet = el("fieldset", "nsgroup nsown");
   ownSet.append(el("legend", "", "Your Own Feeds"), own.node);
   body.append(ownSet, label("Feed Proxy", proxy),
-    el("p", "dashnote", "Most news sites don't let pages read their feeds. A proxy's address goes in front of each feed's, and files\u005c\u005cfeed-proxy-worker.js makes a free one with Cloudflare."));
+    el("p", "dashnote", "Most news sites don't let pages read their feeds. A proxy's address goes in front of each feed's, and files\\feed-proxy-worker.js makes a free one with Cloudflare."));
   const cancel = el("button", "more plain", "Cancel"), save = el("button", "more plain main", "Save");
   cancel.type = "button";
   cancel.addEventListener("click", () => box.close());
@@ -10975,7 +10975,7 @@ function ownFeeds(start) {
     rows.replaceChildren(...list.map((f, n) => {
       const li = el("li"), words = el("span", "ownwords"), x = el("button", "wbtn");
       let where = "";
-      try { where = new URL(f.url).hostname.replace(/^www\u005c./, ""); } catch (e) { /* shown as it is */ }
+      try { where = new URL(f.url).hostname.replace(/^www\./, ""); } catch (e) { /* shown as it is */ }
       words.append(el("strong", "", f.name), el("small", "", where || f.url));
       words.title = f.url;
       x.type = "button";
@@ -10994,7 +10994,7 @@ function ownFeeds(start) {
     if (focusAt !== undefined) (focusAt >= 0 ? rows.querySelectorAll(".wbtn")[focusAt] : url)?.focus();
   };
   const addFeed = () => {
-    const found = parseFeeds((name.value.replace(/\u005c|/g, " ").trim()) + " | " + url.value)[0];
+    const found = parseFeeds((name.value.replace(/\|/g, " ").trim()) + " | " + url.value)[0];
     if (!found) { said.textContent = url.value.trim() ? "That isn't a feed address. It should look like https://example.com/feed." : "Type the feed's address first."; return url.focus(); }
     if (list.some(f => f.url === found.url) || newsSources.some(s => s.url === found.url)) { said.textContent = newsSources.some(s => s.url === found.url) ? "That's one of the recommended sources. Tick it above instead." : "That feed is already in your list."; return url.focus(); }
     list.push(found);
