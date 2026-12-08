@@ -50,7 +50,26 @@ body::after{content:"";position:fixed;inset:0;pointer-events:none;opacity:.001;w
 :root[data-prime][data-userbg] body::after{display:none}
 :root[data-tone=graphite]{--vizsecond:#c4a66c}   /* Default's animation: its last ribbon is a soft gold (33.7) */
 :root[data-tone=graphite][data-mode=light]{--vizsecond:#9a7638}
-:root[data-userbg] body::before{background:var(--userbg) center/cover no-repeat!important;filter:none!important;opacity:1!important}   /* Page Background */
+:root[data-userbg]:not([data-bgmove]) body::before{background:var(--userbg) center/cover no-repeat!important}   /* Page Background */
+:root[data-userbg] body::before{filter:none!important;opacity:1!important}
+/* 41.0: two Page Background colors: the first color's soft pool drifts slowly around the page (140 seconds around,
+   starting somewhere new each load). It keeps moving with reduced motion, like News' blobs, because it's slow and soft. */
+:root[data-userbg][data-bgmove] body::before{background-color:transparent!important;background-image:var(--userbg)!important;background-size:220% 220%,cover!important;background-repeat:no-repeat!important;
+  animation:bgdrift 140s ease-in-out var(--bgstart,0s) infinite!important}   /* the position isn't !important, so the drift can move it. Relaxed to 140s (the owner's choice). */
+/* 41.0: Default's own background (its two glows) sways gently: a little bigger than the window, drifting a few percent each
+   way over a minute and a half, starting somewhere new each load. Its colors don't change. A chosen Page Background has its own. */
+:root[data-prime]:not([data-userbg]) body::before{will-change:transform;animation:bgsway 90s ease-in-out var(--bgstart,0s) infinite alternate}
+@keyframes bgsway{
+  0%{transform:scale(1.14) translate(-3%,-2.5%)}
+  50%{transform:scale(1.14) translate(2.5%,1.5%)}
+  100%{transform:scale(1.14) translate(-1%,3%)}
+}
+@keyframes bgdrift{
+  0%,100%{background-position:15% 20%,center}
+  25%{background-position:85% 35%,center}
+  50%{background-position:70% 85%,center}
+  75%{background-position:20% 75%,center}
+}
 body::before{content:"";position:fixed;inset:0;pointer-events:none;background:
   radial-gradient(ellipse 85% 75% at 80% 112%,rgba(44,176,160,.22) 0,rgba(40,160,152,.165) 20%,rgba(34,136,140,.1) 42%,rgba(28,110,124,.045) 64%,rgba(24,90,110,.012) 84%,rgba(24,90,110,0) 100%),
   radial-gradient(ellipse 100% 95% at 22% -18%,rgba(48,128,196,.4) 0,rgba(42,114,180,.3) 20%,rgba(34,96,158,.185) 42%,rgba(26,76,132,.085) 64%,rgba(20,60,110,.022) 84%,rgba(20,60,110,0) 100%),
@@ -75,10 +94,18 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;background:
 :root[data-width=xnarrow] .app{--w16:calc(var(--w0) * .81)}
 /* Zoom and Text Size (Settings, 37.1). Zoom scales the whole page. Text Size scales every font size, which is written
    as calc(Npx*var(--tsz)), so keep that form for new text. Widgets also have their own Text Size (--ts). */
-:root{--tsz:1;--uz:1}   /* --uz undoes Zoom for vw and vh, so 100vh still fills the window, like browser zoom */
-:root[data-text=small]{--tsz:.9}
-:root[data-text=large]{--tsz:1.1}
-:root[data-text=larger]{--tsz:1.2}
+:root{--tsz:calc(var(--tsize,1)*var(--fontfit,1));--uz:1}   /* --uz undoes Zoom for vw and vh, so 100vh still fills the window, like browser zoom */
+/* 42.7: Text Size sets --tsize, and a chosen font's --fontfit shrinks a wide font (like Cascadia Mono) to Segoe UI's width */
+:root[data-text=small]{--tsize:.9}
+:root[data-text=large]{--tsize:1.1}
+:root[data-text=larger]{--tsize:1.2}
+/* 42.5: Default (prime) uses Segoe UI at a normal weight and width, a cleaner look than Seventh Heaven's Bahnschrift.
+   Font (Settings > Page) swaps every theme's text and title font; the extra :root wins over each theme's own. */
+:root[data-prime]{--font:"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif}
+:root:root[data-prime] body{font-weight:400;font-stretch:normal}
+/* 42.6: each font's own rule is made from FONTS in the script */
+:root:root[data-font]:not([data-font=bahnschrift]) body{font-stretch:normal}
+:root:root[data-font]:not([data-skin]) body{font-weight:400}
 :root[data-zoom="80"]{--uz:1.25}:root[data-zoom="90"]{--uz:1.1111}:root[data-zoom="110"]{--uz:.90909}:root[data-zoom="125"]{--uz:.8}
 :root[data-zoom="80"] body{zoom:.8}
 :root[data-zoom="90"] body{zoom:.9}
@@ -127,6 +154,9 @@ h1{margin:0;font-size:calc(38px*var(--tsz));line-height:41px;font-weight:300;let
 .search:has(#q:not(:placeholder-shown)) svg{cursor:pointer}
 .search:has(#q:not(:placeholder-shown)) svg > :not(.shut){display:none}
 .search:has(#q:not(:placeholder-shown)) svg > .shut{display:inline}
+/* 43.7: only Seventh Heaven's slanted ends need 26px each side. Default and the other themes are square or rounded, so the
+   icon sits near the left edge and the text right after it (phones already have their own, smaller padding). */
+@media (min-width: 721px) { :is(:root[data-prime],:root[data-skin]:not([data-skin=default])) .search{gap:9px;padding:0 12px} }
 
 /* One line of help text above the footer. It has the same place and size in every theme. */
 .help{grid-column:1/-1;order:1;display:flex;align-items:center;min-height:var(--help);padding:8px 22px;position:relative;
@@ -144,7 +174,7 @@ nav button small{display:none!important}   /* counts only show in the pages' own
 nav button small{font-size:calc(12px*var(--tsz));color:var(--dim);font-variant-numeric:tabular-nums}
 nav button:is(:hover,:focus-visible){color:#fff;background:linear-gradient(90deg,rgba(50,150,190,.34),rgba(50,150,190,.16))}
 nav button[aria-current=page]{color:#fff;text-shadow:0 0 12px rgba(160,240,255,.8);
-  background:linear-gradient(rgba(1,12,26,var(--breath,0)),rgba(1,12,26,var(--breath,0))),
+  background:linear-gradient(rgba(var(--breathc,1,12,26),var(--breath,0)),rgba(var(--breathc,1,12,26),var(--breath,0))),
     linear-gradient(90deg,rgba(92,206,232,.8),rgba(28,134,184,.74) 45%,rgba(20,98,150,.7))}
 nav button[aria-current=page] small{color:#fff}
 
@@ -194,6 +224,54 @@ h3::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--li
 .ghost{position:absolute;inset:0;display:flex;flex-direction:column;overflow:hidden;opacity:0;pointer-events:none}
 .ghost .bar{background:none!important;border-color:transparent}
 .ghost .list{flex:none!important}
+/* 39.4: Favorites, under the menu, after a line. The star in the title bar adds the page shown, or takes it off. */
+nav .favhead{flex:none;display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:0;padding:5px 8px 5px var(--words);color:var(--dim);font-size:calc(12px*var(--tsz));letter-spacing:.06em}   /* 40.1: the Favorites title. 41.7: no line of its own (the menu's last item has one) and less space above */
+nav .fav.dragging{opacity:.75;cursor:grabbing;position:relative;z-index:3;transition:none!important}   /* 41.3: it follows the pointer */
+nav.favdragging .fav:not(.dragging){transition:transform .18s ease}   /* 41.4: the others slide aside while it's dragged */nav .fav.dropbefore{box-shadow:inset 0 2px var(--glow)}
+nav .fav.dropafter{box-shadow:inset 0 -2px var(--glow)}
+nav .fav[data-here]{color:var(--text)}
+/* 41.6: Edit Favorites. The pencil shows when the title is pointed at, focused, or on; while on, the favorites jiggle a little
+   (with rotate, so the drag's transform still works), and the picked one is outlined with its arrows beside it. */
+#nav .faved{all:unset;box-sizing:border-box;cursor:pointer;display:grid;place-items:center;width:26px;height:24px;margin:-5px 0 -3px;color:var(--dim);border-radius:min(var(--pill,4px),8px);opacity:0;transition:opacity .15s}
+#nav .faved svg,.favarrows svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#nav .favhead:hover .faved,#nav .faved:focus-visible,#nav .faved[aria-pressed=true]{opacity:1}
+#nav .faved:is(:hover,:focus-visible){color:var(--text);background:var(--control,rgba(128,128,128,.16))}
+#nav .faved[aria-pressed=true]{color:var(--btntext,#03202b);background:var(--btn,#6bdcf0)}
+#nav .faved:focus-visible{outline:2px solid var(--focus,#fff);outline-offset:1px}
+nav.favediting .fav{cursor:grab;animation:favjiggle .3s ease-in-out infinite alternate}
+nav.favediting .fav:nth-child(even){animation-direction:alternate-reverse}
+nav.favediting .fav.picked{animation:none;box-shadow:inset 0 0 0 1px var(--glow)}
+/* 43.5: the minus that takes a favorite off, only in Edit Favorites. It turns into Remove (in the theme's button color) to ask first. */
+nav .fav .favminus{display:none}
+nav.favediting .fav{position:relative}
+nav.favediting .fav .favminus{position:absolute;z-index:1;left:max(4px,calc(var(--words) / 2 - 9px));top:50%;translate:0 -50%;display:grid;place-items:center;min-width:18px;height:18px;margin:0;padding:0 2px;box-sizing:border-box;font:700 calc(14px*var(--tsz))/1 var(--font);color:var(--dim);background:var(--control,rgba(128,128,128,.16));border:1px solid var(--controlborder,var(--line));border-radius:min(var(--pill,4px),9px);cursor:pointer;transition:color .15s,border-color .15s,background-color .15s,box-shadow .15s}
+nav.favediting .fav .favminus:hover{color:var(--text);border-color:var(--glow);box-shadow:0 0 8px color-mix(in srgb,var(--glow) 40%,transparent)}   /* 43.6: in the theme's own colors and corners */
+nav.favediting .fav.confirming{animation:none}
+nav.favediting .fav.confirming .favminus{left:auto;right:6px;height:22px;border-radius:11px;padding:0 10px;font-size:calc(11px*var(--tsz));letter-spacing:.02em;color:var(--btntext,#03202b);background:var(--btn,#6bdcf0);border-color:transparent;box-shadow:0 2px 10px rgba(0,0,0,.35),0 0 10px color-mix(in srgb,var(--btn,#6bdcf0) 45%,transparent)}
+@keyframes favjiggle{from{rotate:-.7deg}to{rotate:.7deg}}
+.favarrows{position:fixed;z-index:40;display:flex;gap:2px;padding:2px;background:var(--menu);border:1px solid var(--line);border-radius:min(var(--pill,4px),8px);box-shadow:0 6px 20px rgba(0,0,0,.4)}
+.favarrows[hidden]{display:none}
+.favarrows button{all:unset;box-sizing:border-box;cursor:pointer;display:grid;place-items:center;width:28px;height:28px;color:var(--text);border-radius:max(calc(min(var(--pill,4px),8px) - 2px),0px)}
+.favarrows button:hover{background:var(--control,rgba(128,128,128,.16))}
+.favarrows button:active{filter:brightness(.72)}
+.favarrows button:disabled{cursor:default;opacity:.35;background:none}
+/* 41.6: a long name slides along while pointed at; without the ... while it does */
+nav .fav > span > span{position:relative;left:0}
+nav .fav > span.sliding{text-overflow:clip;overflow-clip-margin:0}
+/* 40.0: one line each: a long name ends in ... and pointing at it shows the whole name (its title). overflow:clip with a margin, so the
+   capital-trimmed text keeps its tails (overflow:hidden cut them off). */
+@media (min-width: 721px) { nav .fav{padding-right:var(--words)} }   /* 40.2: a long name stops as far from the right edge as it starts from the left */
+nav .fav > span{min-width:0;white-space:nowrap;overflow:clip;overflow-clip-margin:6px;text-overflow:ellipsis}
+@media (max-width: 720px) { nav .favhead{display:none} nav .favfirst{margin:0 0 0 6px;box-shadow:inset 1px 0 var(--line2)} nav .fav.dropbefore{box-shadow:inset 2px 0 var(--glow)} nav .fav.dropafter{box-shadow:inset -2px 0 var(--glow)} }   /* the menu is across the top on phones: a side line, no title */
+#favbtn{all:unset;box-sizing:border-box;cursor:pointer;flex:none;display:grid;place-items:center;width:30px;height:30px;margin-right:calc(var(--end) + 6px);   /* centered over the items' arrows (40.1) */color:var(--dim);border-radius:4px}
+#favbtn svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linejoin:round}
+#favbtn[aria-pressed=true]{color:var(--glow)}
+#favbtn[aria-pressed=true] svg{fill:currentColor}
+#favbtn:is(:hover,:focus-visible){color:var(--text);background:rgba(128,128,128,.2)}
+/* 39.1: Search the Web, at the top of the search results: the button, then which site */
+.websearch{display:flex;align-items:center;justify-content:flex-end;gap:10px;margin:6px 0 4px;flex-wrap:wrap}
+.websearch .more{text-decoration:none}
+:root:not([data-skin]):not([data-prime]) .websearch .more{clip-path:polygon(8px 0,100% 0,calc(100% - 8px) 100%,0 100%);border-radius:0;padding-inline:18px}   /* Seventh Heaven's slant (39.0) */
 main.nobar > .ghost > .bar{visibility:hidden}   /* 38.9: going to a page without a title bar (Home), the old one goes at once instead of flashing over the animation */
 .ghost .reader:not(:has(> :not(.lava))) > .lava{visibility:hidden}   /* 38.9: leaving News with its first-time card up, the empty reader's blobs flashed as a strip at the top */
 
@@ -239,7 +317,7 @@ main.nobar > .ghost > .bar{visibility:hidden}   /* 38.9: going to a page without
 .said{position:fixed;left:0;top:0;width:1px;height:1px;margin:0;padding:0;border:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .row:is(:hover,:focus-visible),.row:has(:focus-visible){background:linear-gradient(90deg,rgba(54,158,200,.36),rgba(54,158,200,.18))}
 .row.on{box-shadow:inset 0 1px rgba(160,240,255,.6),inset 0 -1px rgba(160,240,255,.6);
-  background:linear-gradient(rgba(1,12,26,var(--breath,0)),rgba(1,12,26,var(--breath,0))),
+  background:linear-gradient(rgba(var(--breathc,1,12,26),var(--breath,0)),rgba(var(--breathc,1,12,26),var(--breath,0))),
     linear-gradient(90deg,rgba(92,206,232,.7),rgba(28,134,184,.66) 45%,rgba(20,98,150,.62))}
 .row.on .pick{color:#fff;text-shadow:0 0 10px rgba(2,30,50,.8)}
 :is(.row.on .pick,nav [aria-current=page],.sub)::before{border-color:#fff;background:#fff;box-shadow:0 0 10px #c9fbff}
@@ -301,6 +379,7 @@ main.nobar > .ghost > .bar{visibility:hidden}   /* 38.9: going to a page without
 @keyframes twinkle2{50%{background-size:11px,11px,15px,11px,10px 1px,1px 10px,10px 1px,1px 10px,10px 1px,1px 10px,10px 1px,1px 10px;background-position:left 4px top 4px,right 4px top 4px,left 2px bottom 2px,right 4px bottom 4px,left 0 top 9px,left 9px top 0,right 0 top 9px,right 9px top 0,left 0 bottom 9px,left 9px bottom 0,right 0 bottom 9px,right 9px bottom 0}}
 @keyframes twinkle3{50%{background-size:11px,11px,11px,15px,10px 1px,1px 10px,10px 1px,1px 10px,10px 1px,1px 10px,10px 1px,1px 10px;background-position:left 4px top 4px,right 4px top 4px,left 4px bottom 4px,right 2px bottom 2px,left 0 top 9px,left 9px top 0,right 0 top 9px,right 9px top 0,left 0 bottom 9px,left 9px bottom 0,right 0 bottom 9px,right 9px bottom 0}}
 :root:not([data-skin]) .help{background:linear-gradient(90deg,rgba(34,84,196,.8),rgba(16,42,116,.56) 55%,transparent)}
+:root:not([data-skin])[data-prime] .help{background:linear-gradient(90deg,rgba(34,84,196,.42),rgba(34,84,196,.66) 14%,rgba(16,42,116,.5) 52%,transparent 96%)}   /* 39.4: Default eases in from the left instead of starting at its brightest on the edge */
 /* Menu choices are darker bands with a fine line under each. Anything pointed at or chosen gets a brighter blue bar with a
    white line at its left end, which replaces the diamond. */
 :root:not([data-skin]) nav button{color:#d2e2f8}
@@ -310,13 +389,21 @@ main.nobar > .ghost > .bar{visibility:hidden}   /* 38.9: going to a page without
 :root[data-prime][data-tone=graphite]:not([data-skin]) :is(.eyebrow,.num,.skingroup,#about,.rempty h3){color:#d8cab4}
 :root[data-prime][data-tone=graphite]:not([data-skin]) :is(.whead h3,.waskcard h3,.dashrisk h3,#back){color:#eadfcd}
 :root[data-prime][data-tone=graphite]:not([data-skin]) nav button{color:#eadfcd}
+:root[data-prime][data-tone=graphite]:not([data-skin]) .search svg{stroke:#d8cab4}   /* 39.1: the search icon is warm like the labels */
+/* 39.5: the selected item's slow breathing darkens with --breathc. Seventh Heaven keeps its navy (each rule's fallback); Default darkens
+   with a warm near-black, since the color sets can't change a color that has var() inside it. */
+:root[data-prime]{--breathc:10,8,6}
+:root[data-prime] .row.on .pick{text-shadow:0 0 10px rgba(10,8,6,.8)}   /* 39.5: was Seventh Heaven's navy shadow */
+/* 39.6: an item's details in Default dark: no box outline, which sat apart from the row. The selected row's white bar carries on down
+   its left side, dimmer, and the fine line under the rows closes it. */
+:root[data-prime]:not([data-mode=light]) #info{border:0;border-radius:0;box-shadow:inset 3px 0 rgba(255,255,255,.35),inset 0 -1px var(--line2)}
 :root[data-prime][data-tone=graphite]:not([data-skin]) nav button[aria-current=page]{color:#fffaf2}
 :root:not([data-skin]) :is(nav button,.sub,.row){box-shadow:inset 0 -1px rgba(112,166,255,.2);background-repeat:no-repeat;
   background:linear-gradient(90deg,rgba(2,10,34,.66),rgba(2,10,34,.36) 60%,rgba(2,10,34,.06))}
 :root:not([data-skin]) :is(nav button,.sub){border-bottom-color:transparent}
 :root:not([data-skin]) :is(nav button:is(:is(:hover,:focus-visible),:focus-visible,[aria-current=page]),.row:is(:is(:hover,:focus-visible),.on,:has(:focus-visible)),.sub:is(:is(:hover,:focus-visible),:focus-visible)){color:#fff;text-shadow:0 0 8px rgba(2,12,40,.7);
   box-shadow:inset 0 1px rgba(160,206,255,.55),inset 0 -1px rgba(160,206,255,.55);
-  background:linear-gradient(rgba(1,8,30,var(--breath,0)),rgba(1,8,30,var(--breath,0))),linear-gradient(90deg,rgba(58,146,255,.84),rgba(34,104,228,.6) 50%,rgba(24,62,170,.16)),linear-gradient(90deg,rgba(2,10,34,.66),rgba(2,10,34,.36) 60%,rgba(2,10,34,.06))}
+  background:linear-gradient(rgba(var(--breathc,1,8,30),var(--breath,0)),rgba(var(--breathc,1,8,30),var(--breath,0))),linear-gradient(90deg,rgba(58,146,255,.84),rgba(34,104,228,.6) 50%,rgba(24,62,170,.16)),linear-gradient(90deg,rgba(2,10,34,.66),rgba(2,10,34,.36) 60%,rgba(2,10,34,.06))}
 :root:not([data-skin]) :is(.pick,nav button,.sub)::before{left:0;top:0;translate:none;transform:none;width:3px;height:100%;border:0;background:#fff;box-shadow:0 0 8px rgba(210,230,255,.8)}
 :root:not([data-skin]) .pick::before{left:-10px}   /* the row's own left edge */
 /* In lists, the white bar is drawn by the row itself, so it runs its full height like the menu's. The details that open
@@ -339,11 +426,11 @@ main.nobar > .ghost > .bar{visibility:hidden}   /* 38.9: going to a page without
 /* Pressed, in Seventh Heaven, still breathes, but darker overall: its brightest point is as dark as the middle of the normal
    breathing. It keeps its usual lines and white bar instead of the shared pushed-in look. */
 :root:not([data-skin]) .list .row.on.pinned,:root:not([data-skin]) :is(nav button,.sub,.row):active{animation:breathe 4s steps(8) infinite;filter:none;
-  background:linear-gradient(rgba(1,8,30,calc(var(--breath,0) + .22)),rgba(1,8,30,calc(var(--breath,0) + .22))),linear-gradient(90deg,rgba(58,146,255,.84),rgba(34,104,228,.6) 50%,rgba(24,62,170,.16));
+  background:linear-gradient(rgba(var(--breathc,1,8,30),calc(var(--breath,0) + .22)),rgba(var(--breathc,1,8,30),calc(var(--breath,0) + .22))),linear-gradient(90deg,rgba(58,146,255,.84),rgba(34,104,228,.6) 50%,rgba(24,62,170,.16));
   box-shadow:inset 3px 0 #fff,inset 0 1px rgba(160,206,255,.55),inset 0 -1px rgba(160,206,255,.55)}
 /* Default: pressed rows look like pointed-at ones instead of darker, so they don't seem turned off (33.9) */
 :root:not([data-skin])[data-prime] .list .row.on.pinned,:root:not([data-skin])[data-prime] :is(nav button,.sub,.row):active{
-  background:linear-gradient(rgba(1,8,30,var(--breath,0)),rgba(1,8,30,var(--breath,0))),linear-gradient(90deg,rgba(58,146,255,.84),rgba(34,104,228,.6) 50%,rgba(24,62,170,.16))}
+  background:linear-gradient(rgba(var(--breathc,1,8,30),var(--breath,0)),rgba(var(--breathc,1,8,30),var(--breath,0))),linear-gradient(90deg,rgba(58,146,255,.84),rgba(34,104,228,.6) 50%,rgba(24,62,170,.16))}
 :root:not([data-skin]) .get{color:#c4e0ff;background:#1a4499}
 :root:not([data-skin]) .get:is(:is(:hover,:focus-visible),[aria-expanded=true]){color:#06163d;background:#cfe4ff}
 /* The Settings menu matches the page: the panel's royal blue (no diamonds: those are only on Home), light blue buttons and links, and the same
@@ -361,8 +448,10 @@ main.nobar > .ghost > .bar{visibility:hidden}   /* 38.9: going to a page without
 :root:not([data-skin]) #back:is(:is(:hover,:focus-visible),:focus-visible){color:#06163d;background:#cfe4ff}
 /* Default: its buttons light up in the color set's button color when pointed at or pressed, instead of a pale wash that
    looked turned off, and they get a little brighter when clicked, not darker (33.9) */
+:root:not([data-skin])[data-prime] .get{color:var(--text);background:var(--control)}   /* 40.2: the info arrow, never Seventh Heaven's blue */
 :root:not([data-skin])[data-prime] :is(.get:is(:is(:hover,:focus-visible),[aria-expanded=true]),#back:is(:hover,:focus-visible)){color:var(--btntext);background:var(--btn)}
 :root:not([data-skin])[data-prime] :is(.get,.close,#gear,#back,#full,.sub,nav button):active{filter:brightness(1.12)}
+:root:not([data-skin])[data-prime] #nav button:active{filter:brightness(.72)}   /* 40.8: the menu on the left darkens while pressed, the owner's choice */
 /* The gear and full screen button match the blue too. */
 :root:not([data-skin]) #gear{color:#cfe3ff;background:rgba(40,96,220,.3);border-color:rgba(120,180,255,.6)}
 /* Pressed (Settings open): lit in the color set's accent with a soft glow, so it's easy to see and stays in the theme (33.7) */
@@ -380,7 +469,7 @@ main.nobar > .ghost > .bar{visibility:hidden}   /* 38.9: going to a page without
 .sub .num{color:var(--mint);font-size:calc(16px*var(--tsz));font-variant-numeric:tabular-nums}
 .sub::after{content:"";position:absolute;right:calc(var(--end) + 14px);top:50%;width:8px;height:8px;margin-top:-5px;border:solid var(--glow);border-width:1px 1px 0 0;transform:rotate(45deg)}
 .sub:is(:hover,:focus-visible),.sub:focus-visible{outline:0;text-shadow:0 0 10px rgba(2,30,50,.8);
-  background:linear-gradient(rgba(1,12,26,var(--breath,0)),rgba(1,12,26,var(--breath,0))),
+  background:linear-gradient(rgba(var(--breathc,1,12,26),var(--breath,0)),rgba(var(--breathc,1,12,26),var(--breath,0))),
     linear-gradient(90deg,rgba(92,206,232,.74),rgba(28,134,184,.68) 45%,rgba(20,98,150,.64))}
 .sub:is(:hover,:focus-visible) small,.sub:is(:hover,:focus-visible) .num,.sub:focus-visible small,.sub:focus-visible .num{color:#eefbff}
 
@@ -503,8 +592,16 @@ body{-webkit-user-select:none;user-select:none}
   color:var(--glow);border:1px solid var(--line2);border-radius:3px;background:rgba(128,128,128,.18);visibility:hidden}
 .namecopy svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
 .namecopy:not(.done) .check,.namecopy.done .sheets{display:none}
-.pick:is(:hover,:focus-visible) .namecopy,.namecopy.done{visibility:visible}
+.pick:is(:hover,:focus-visible) .namecopy,.namecopy:is(.done,.keyed){visibility:visible}   /* .keyed: Right moved the keyboard to it (39.2) */
 .namecopy:is(:hover,:focus-visible){color:var(--text);background:rgba(128,128,128,.42)}
+.namecopy:focus{outline:2px solid var(--focus,#fff);outline-offset:1px}
+/* 40.2: when the keyboard is on it, it takes the button color and a label slides out beside it, so it's plain where you are */
+.namecopy.keyed:focus{color:var(--btntext,#03202b);background:var(--btn,#6bdcf0);border-color:transparent}
+.namecopy::after{content:"Copy Name";position:absolute;left:calc(100% + 6px);top:50%;padding:4px 8px;white-space:nowrap;pointer-events:none;
+  font-size:calc(12px*var(--tsz));line-height:1;color:var(--btntext,#03202b);background:var(--btn,#6bdcf0);border-radius:3px;
+  opacity:0;visibility:hidden;transform:translate(-8px,-50%);transition:opacity .16s ease-out,transform .2s ease-out,visibility 0s .2s}
+.namecopy.done::after{content:"Copied"}
+.namecopy.keyed:focus::after{opacity:1;visibility:visible;transform:translate(0,-50%);transition:opacity .16s ease-out,transform .2s ease-out}
 #info .infolinks{flex-basis:100%}   /* the links are always on their own row, so the description and systems don't move */
 
 /* A slow change in brightness with no movement, so it stays on when Windows reduces animations. It changes in small
@@ -585,7 +682,7 @@ nav{transition:opacity .3s ease-out}
   :root:not([data-skin]) nav button:not(:is(:hover,:focus-visible),:focus-visible,[aria-current=page]){background:none;box-shadow:none}
   :root:not([data-skin]) #nav button::before{display:none}
   :root:not([data-skin]):not([data-mode=light]) #nav button:is(:is(:hover,:focus-visible),:focus-visible,[aria-current=page]){box-shadow:inset 0 -2px #fff,inset 0 -14px 14px -12px rgba(214,236,255,.8);
-    background:linear-gradient(rgba(1,8,30,var(--breath,0)),rgba(1,8,30,var(--breath,0))),linear-gradient(0deg,rgba(58,146,255,.92),rgba(34,104,228,.5) 55%,rgba(24,62,170,.06))}
+    background:linear-gradient(rgba(var(--breathc,1,8,30),var(--breath,0)),rgba(var(--breathc,1,8,30),var(--breath,0))),linear-gradient(0deg,rgba(58,146,255,.92),rgba(34,104,228,.5) 55%,rgba(24,62,170,.06))}
   .bar{gap:10px;padding-left:calc(10px - var(--thick));padding-right:calc(12px - var(--thick))}
   .bar h2{font-size:calc(17px*var(--tsz));line-height:1.15;letter-spacing:.02em}
   .bar span{font-size:calc(12px*var(--tsz))}
@@ -714,8 +811,9 @@ main:not(.sharp) .vizopts{display:none}
 .dashask .vizrow{flex-wrap:wrap;justify-content:flex-start}
 .vizpanel .vizreset{justify-content:flex-end}
 .vizpanel .vizfps{align-items:center}
-.vizfpsbtns{display:flex;gap:6px}
-.vizfpsbtns .more{min-width:44px;padding:3px 8px}   /* Reset is under the sliders it resets, apart from the colors */
+/* 42.7: Frame Rate and Density are menus, laid out like the Page tab's rows (name on the left, menu on the right) */
+#pop .vizpanel .vizfps label{flex:1 1 auto;min-width:0;margin:0;padding:0;border:0;background:none;white-space:nowrap;font-size:calc(14px*var(--tsz))}
+#pop .vizpanel .vizfps .picmenu{flex:none;width:150px}
 .vizpanel [aria-pressed=true]{color:var(--seltext,#fff);background:var(--sel,var(--blue));border-color:var(--selline,var(--glow))}
 .viz:fullscreen.awake{cursor:auto}
 /* The full screen button. Its margins keep the title bar the same height as on other pages. */
@@ -756,6 +854,15 @@ main:not(.sharp) .vizopts{display:none}
 #gear svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linejoin:round}
 #gear #emblem{fill:currentColor;stroke:none}
 #gear #emblemcolors path{stroke:rgba(0,0,0,.45);stroke-width:.5;paint-order:stroke}
+/* 41.2: small previews beside the Theme Marker, Gear Center and Favicon menus */
+.rowpreview{flex:none;width:26px;height:26px;margin-right:8px;background:center/contain no-repeat}
+#iconpreview{width:20px;height:20px}   /* 42.6: a little smaller */
+#markpreview{background-image:var(--markon)}
+#gearpreview{display:grid;place-items:center;color:var(--glow)}
+:root[data-gearcolor] #gearpreview{color:var(--gearcolor)}
+#gearpreview svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linejoin:round}
+#gearpreview .emblem{fill:currentColor;stroke:none}
+#gearpreview .emblemcolors path{stroke:rgba(0,0,0,.45);stroke-width:.5;paint-order:stroke}
 #gear:is(:focus-visible,[aria-expanded=true]){color:#03202b;background:#6bdcf0}
 /* Touchscreens keep :hover after a tap, which left the gear looking pressed after Settings closed, so only a real pointer gets it (33.7) */
 @media(hover:hover){#gear:hover{color:#03202b;background:#6bdcf0}}
@@ -823,8 +930,8 @@ main:not(.sharp) .vizopts{display:none}
 #custom input{width:100%;accent-color:var(--glow)}
 #custom input:focus-visible{outline:2px solid var(--focus,#fff);outline-offset:2px}
 .customrow{display:flex;justify-content:flex-end;gap:8px}
-:is(#ownmark,#owngear,#ownbg,#ownheight,#owncase,#ownwidth,#ownplace,#owntext,#ownzoom,#ownicon,#owncolors){align-items:center;margin:0 0 10px;font-size:calc(14px*var(--tsz))}
-:is(#ownmark,#owngear,#ownbg,#ownheight,#owncase,#ownwidth,#ownplace,#owntext,#ownzoom,#ownicon,#owncolors) :is(span:not(.colorpair),label){margin-right:auto}
+:is(#ownmark,#owngear,#ownbg,#ownheight,#ownfont,#owncase,#ownwidth,#ownplace,#owntext,#ownzoom,#ownicon,#owncolors){align-items:center;margin:0 0 10px;font-size:calc(14px*var(--tsz))}
+:is(#ownmark,#owngear,#ownbg,#ownheight,#ownfont,#owncase,#ownwidth,#ownplace,#owntext,#ownzoom,#ownicon,#owncolors) :is(span:not(.colorpair),label){margin-right:auto}
 /* Animation Color (Settings) and Colors (Animation Options) fold open into a list with each color's name beside its picker. */
 .vizcolorlist{display:grid;gap:6px;padding:4px 0 2px 12px;border-left:1px solid var(--controlborder,var(--line))}
 .vizcolorlist[hidden]{display:none}
@@ -840,13 +947,15 @@ main:not(.sharp) .vizopts{display:none}
 .letterbox[hidden]{display:none}
 .letterbox:focus-visible{outline:2px solid var(--focus,#fff);outline-offset:1px}
 #ownbg label{white-space:nowrap}
-#ownbg{gap:6px}
 #pop #ownbg :is(#bgcolor,#bgcolor2){width:34px}   /* two fit next to the menu without wrapping the name (33.9) */
 :is(#bgcolor,#bgcolor2){width:44px;height:32px;padding:2px;border:1px solid var(--controlborder,var(--line));border-radius:var(--pill,6px);background:var(--control);cursor:pointer}
 :is(.picmenu,#bgcolor,#bgcolor2):focus-visible{outline:2px solid var(--focus,#fff);outline-offset:1px}
+/* 42.6: a menu opened with the mouse doesn't keep its glow after it closes (Chrome counts the closed menu as keyboard
+   focus). A key press brings the glow back, so the keyboard still sees where it is. */
+select.bymouse:focus-visible{outline:none!important;box-shadow:none!important}   /* over the general and theme glows */
 #skin label.waysopen .tones{display:flex}   /* stays while its Colorways list is open (34.8) */
 .tones button.ways{display:inline-flex;align-items:center;gap:1px;width:auto;padding:0 4px 0 3px;border-radius:13px}
-.tones button.ways .sw{width:18px;height:18px;border-radius:50%}
+.tones button.ways .sw{width:20px;height:13px;border-radius:3px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.25)}   /* a striped strip (39.6), unlike the round Custom Colors wheel */
 .tones button.ways svg{width:10px;height:10px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 #waymenu{position:absolute;z-index:20;display:grid;gap:2px;min-width:190px;max-height:min(300px,calc(60vh*var(--uz)));overflow:auto;padding:4px;color:var(--text);background:var(--menu);border:1px solid var(--line);border-radius:min(var(--pill,4px),8px);box-shadow:0 10px 28px rgba(0,0,0,.45);animation:askin .15s ease-out}
 #waymenu[hidden]{display:none}
@@ -975,7 +1084,8 @@ main:not(.sharp) .vizopts{display:none}
 #poptabs button:focus-visible{outline:2px solid var(--focus,#fff);outline-offset:-2px}
 .pane[hidden],#pop[hidden]{display:none}
 #pop > *{flex:none}
-#pop > .pane{flex:1 1 auto;min-height:0;overflow:hidden auto;margin-right:-10px;padding-right:10px;scrollbar-gutter:stable;scrollbar-color:var(--glow) transparent;scrollbar-width:thin}   /* only the tab scrolls, 10px from its scroll bar */
+#pop > .pane{flex:1 1 auto;min-height:0;overflow:hidden auto;margin:-6px -10px -6px 0;padding:6px 10px 6px 0;   /* 42.6: room so the first and last rows' glow isn't cut off */
+scrollbar-gutter:stable;scrollbar-color:var(--glow) transparent;scrollbar-width:thin}   /* only the tab scrolls, 10px from its scroll bar */
 #pop > #panetheme{scrollbar-gutter:auto}   /* its list scrolls instead */
 #pop > .about{margin-top:4px}
 /* Phones: Settings and its theme list scroll smoothly on their own, without pulling the page or the browser along (33.7) */
@@ -1033,6 +1143,73 @@ a.more{text-decoration:none}
 #maker input.hex:invalid{border-color:#ff6b6b;box-shadow:0 0 0 1px #ff6b6b}
 #maker input[type=color]{box-sizing:border-box;flex:none;width:44px;height:34px;padding:2px;background:none;border:1px solid var(--line);border-radius:4px;cursor:pointer}
 #maker input:focus-visible{outline:2px solid var(--focus,#fff);outline-offset:1px}
+/* 41.5: the Wallpaper Maker. The picture fills the screen; the controls are a tab along the bottom, in the theme's menu colors,
+   that folds down to its title bar. 41.7: #walltab is a .vizpanel, so each theme's Settings look (selected and pointed-at
+   buttons, colors, edges) applies to it. */
+#wall{box-sizing:border-box;width:100vw;height:100vh;max-width:none;max-height:none;margin:0;padding:0;border:0;overflow:hidden;color:var(--text);background:#050506;font-size:calc(15px*var(--tsz))}
+#wall::backdrop{background:#050506}
+#wallview{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:block}
+#walltab{position:absolute;left:50%;bottom:0;box-sizing:border-box;display:block;gap:0;padding:0;min-width:0;width:min(940px,calc(100vw - 16px));max-height:calc(100vh - 12px);overflow:auto;transform:translateX(-50%);border-bottom-width:0;
+  border-radius:min(var(--radius,6px),16px) min(var(--radius,6px),16px) 0 0;box-shadow:0 -10px 40px rgba(0,0,0,.45);transition:transform .25s ease-in-out;-webkit-user-select:none;user-select:none}
+#wall.folded #walltab{transform:translate(-50%,calc(100% - 52px))}
+.wallbar{display:flex;align-items:center;gap:8px;box-sizing:border-box;height:52px;padding:0 10px 0 8px;border-bottom:1px solid var(--line)}
+#walltoggle{border-color:transparent;color:var(--text);font-weight:600;gap:8px}
+#walltoggle::after{display:block;border:5px solid transparent;border-bottom:7px solid currentColor;border-top:0}
+#walltoggle[aria-expanded=true]::after{rotate:180deg}
+#wallsaid{flex:1;min-width:0;margin:0;color:var(--dim);font-size:calc(13px*var(--tsz));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#wall .more{min-height:34px}
+#wall .more svg{flex:none;width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#wall .more.icon{width:40px;padding:3px}
+#wall .wallsave{gap:6px}
+#wallpanel{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:12px 18px;padding:14px 18px 16px}
+#wallpanel > span{color:var(--dim);font-size:calc(13px*var(--tsz))}
+.wallbtns{display:flex;flex-wrap:wrap;align-items:center;gap:6px 6px;min-width:0}
+.wallset{display:flex;align-items:center;gap:6px}
+label.wallset{color:var(--dim);font-size:calc(13px*var(--tsz))}
+/* 41.9: every slider is in Adjust's grid, three across, each with the same columns for its name, slider and value, so they line up */
+#walladjust{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:center;gap:10px 24px}
+#wallpanel label.wallset{display:grid;grid-template-columns:6.6em minmax(0,1fr) 3.2em;align-items:center;gap:8px;margin:0;padding:0;border:0;background:none}
+#wallpanel input[type=range]{width:100%;min-width:0;margin:0;accent-color:var(--btn,#6bdcf0);cursor:pointer}
+#wallpanel output{text-align:right;color:var(--text);font-variant-numeric:tabular-nums}
+#walladjust{grid-auto-rows:30px}
+#walladjust > button{justify-self:start;min-height:0;height:30px}
+@media (max-width: 900px) { #walladjust{grid-template-columns:repeat(2,minmax(0,1fr))} }
+@media (max-width: 560px) { #walladjust{grid-template-columns:1fr} }
+/* 41.8: the panel starts basic (style, colors and saving); More Options shows the rest */
+#wall:not(.full) .walladv{display:none}
+#wallmore::after{display:block}
+/* 42.0: presets and sizes show their resolution under their name */
+#wall .wallpicks{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-left:8px}
+#wall .wallpicks .picmenu{width:auto;min-width:9.5em;height:34px}
+.wallgap{width:10px}
+#wallview{cursor:pointer}
+/* 42.4: in Fit, the picture's very edges fade into the background (only the preview; saved files are untouched) */
+#wallview.fit{--fade:14px;-webkit-mask-image:linear-gradient(to right,transparent,#000 var(--fade),#000 calc(100% - var(--fade)),transparent),linear-gradient(to bottom,transparent,#000 var(--fade),#000 calc(100% - var(--fade)),transparent);
+  -webkit-mask-composite:source-in;mask-image:linear-gradient(to right,transparent,#000 var(--fade),#000 calc(100% - var(--fade)),transparent),linear-gradient(to bottom,transparent,#000 var(--fade),#000 calc(100% - var(--fade)),transparent);mask-composite:intersect}
+.wallchip{position:relative;display:flex}
+.wallchip input{box-sizing:border-box;width:46px;height:34px;padding:2px;background:none;border:1px solid var(--line);border-radius:min(var(--pill,4px),8px);cursor:pointer}
+.wallchip input::-webkit-color-swatch-wrapper{padding:0}
+.wallchip input::-webkit-color-swatch{border:0;border-radius:max(calc(min(var(--pill,4px),8px) - 2px),0px)}
+.wallchip input::-moz-color-swatch{border:0}
+.wallx{all:unset;box-sizing:border-box;position:absolute;top:-7px;right:-7px;display:none;place-items:center;width:18px;height:18px;color:var(--text);background:var(--menu);border:1px solid var(--line);border-radius:50%;cursor:pointer}
+.wallx::before,.wallx::after{content:"";grid-area:1/1;width:8px;height:1.5px;background:currentColor;rotate:45deg}
+.wallx::after{rotate:-45deg}
+.wallchip:hover .wallx{display:grid}
+#wall :is(input,button):focus-visible{outline:2px solid var(--focus,#fff);outline-offset:1px}
+#wall{height:100dvh}   /* 42.1: phones: the screen that shows, not behind the browser's bars */
+@media (max-width: 720px) {   /* 42.1: phones: one column, the panel no taller than most of the screen, the menus full width */
+  #walltab{width:100vw;max-height:72dvh}
+  #wallpanel{grid-template-columns:1fr;gap:6px;padding:10px 12px 16px}
+  #wallpanel > span:not(:empty){margin-top:6px}
+  .wallbar{gap:4px;padding:0 6px 0 4px}
+  #wall .wallsave svg{display:none}
+  #wall .wallsave{padding:3px 8px}
+  #wallsaid{display:none}
+  #wall .wallword{display:none}
+  #walltoggle{white-space:nowrap}
+  #wall .wallpicks{width:100%;margin-left:0}
+  #wall .wallpicks .picmenu{flex:1 1 40%;min-width:0}
+}
 #makercolors{margin:4px 0;border-block:1px solid var(--line2)}
 /* The buttons are always in view. */
 .makerfoot{padding:8px 20px;border:0;border-top:1px solid var(--line)}
@@ -2631,7 +2808,7 @@ footer{display:none}
 :root:is([data-skin=wolf],[data-skin=quest],[data-skin=lunar],[data-skin=digi],[data-skin=vapor],[data-skin=clan],[data-skin=web],[data-skin=dice],[data-skin=spice],[data-skin=heist],[data-skin=neon],[data-skin=flux],[data-skin=maze],[data-skin=toys],[data-skin=stealth],[data-skin=morph],[data-skin=hunt],[data-skin=tarnish],[data-skin=shire],[data-skin=wizard],[data-skin=cyborg],[data-skin=shapes],[data-skin=cart],[data-skin=cheevo],[data-skin=fox],[data-skin=banjo],[data-skin=redline],[data-skin=boxer],[data-skin=v8],[data-skin=trail],[data-skin=rally],[data-skin=zcar],[data-skin=gtr],[data-skin=twins],[data-skin=porsche],[data-skin=lambo],[data-skin=ferrari],[data-skin=jeep],[data-skin=vwr],[data-skin=hellcat],[data-skin=tesla],[data-skin=alfa],[data-skin=italy],[data-skin=poland],[data-skin=japan],[data-skin=america],[data-skin=spain],[data-skin=dino],[data-skin=win],[data-skin=mac],[data-skin=fedora],[data-skin=ubuntu],[data-skin=mint],[data-skin=kde],[data-skin=gnome],[data-skin=cinnamon],[data-skin=matrix],[data-skin=buster],[data-skin=maverick],[data-skin=netnavi],[data-skin=england],[data-skin=ireland],[data-skin=germany],[data-skin=swiss],[data-skin=dominican],[data-skin=mexico],[data-flag],[data-park]) :is(nav button[aria-current=page],.row.on,.sub:is(:hover,:focus-visible),.sub:focus-visible){box-shadow:inset 0 0 0 1px var(--selline)}
 :root:is([data-skin=lunar],[data-skin=spice],[data-skin=heist],[data-skin=web]) :is(nav button[aria-current=page],.row.on,.sub:is(:hover,:focus-visible),.sub:focus-visible){box-shadow:inset 4px 0 var(--selline)}
 :root[data-skin=quest]:not([data-tone]) :is(nav button[aria-current=page],.row.on,.sub:is(:hover,:focus-visible),.sub:focus-visible){
-  background:linear-gradient(rgba(1,12,26,var(--breath,0)),rgba(1,12,26,var(--breath,0))),var(--galaxy),var(--sel)}
+  background:linear-gradient(rgba(var(--breathc,1,12,26),var(--breath,0)),rgba(var(--breathc,1,12,26),var(--breath,0))),var(--galaxy),var(--sel)}
 :root[data-skin=rush] #emblem{transform:scale(1.05);transform-origin:12px 12px}
 /* Hearts (Heart & Key): dark bars with blue edges across the top and bottom, and rounded slots.
    The bars use border-image because it can reach the screen edges without making the page scroll sideways. */
@@ -2976,6 +3153,11 @@ main.sharp #title:empty{flex:0}
 .dashgrid[data-style=outline] :is(.face,.widget){background:rgba(4,8,18,.35);border:2px solid var(--tc)}
 :root[data-mode=light] .dashgrid[data-style=outline] :is(.face,.widget){background:rgba(255,255,255,.6)}
 .dashgrid[data-style=theme] :is(.face,.widget){background:var(--control);border-color:var(--controlborder,var(--line))}
+/* 40.3: Default (every color set) mixes tiles and widgets with its own darkest color, not Seventh Heaven's navy, which made
+   them blue-grey next to the warm text. Seventh Heaven keeps the navy. */
+:root:not([data-skin])[data-prime]:not([data-mode=light]) .dashgrid[data-style=glass] :is(.face,.widget){background:color-mix(in srgb,var(--tc) 14%,color-mix(in srgb,var(--base) 50%,transparent))}
+:root:not([data-skin])[data-prime] .dashgrid[data-style=solid] :is(.face,.widget){background:var(--tcsolid,color-mix(in srgb,var(--tc) 38%,var(--base)))}
+:root:not([data-skin])[data-prime]:not([data-mode=light]) .dashgrid[data-style=outline] :is(.face,.widget){background:color-mix(in srgb,var(--base) 35%,transparent)}
 a.tile:is(:is(:hover,:focus-visible),:focus-visible) .face,button.tile:is(:is(:hover,:focus-visible),:focus-visible) .face{transform:translateY(-2px);border-color:var(--tc)}
 .tile:active .face{filter:brightness(.8)}
 .tile:focus-visible .face{outline:2px solid var(--focus,#fff);outline-offset:2px}
@@ -2999,8 +3181,18 @@ a.tile:is(:is(:hover,:focus-visible),:focus-visible) .face,button.tile:is(:is(:h
 /* Widgets. Text Size zooms everything in them, and Text Color is their text. */
 .widget{box-sizing:border-box;position:relative;container-type:size;display:flex;flex-direction:column;gap:6px;min-width:0;min-height:0;padding:5px 10px 10px;color:var(--ink,var(--wtext,var(--text)));font-size:calc(13px*var(--tsz));overflow:hidden}
 .widget > *{zoom:var(--ts,1)}
-.whead{flex:none;display:flex;align-items:center;gap:2px;min-height:20px}   /* a little thinner (34.8, was 26px) */
-.whead h3{flex:1;display:flex;align-items:center;gap:6px;min-width:0;margin:0;font-size:calc(13px*var(--tsz));font-weight:600;color:var(--ink,var(--tc));text-transform:uppercase;letter-spacing:.06em}
+.whead{flex:none;display:flex;align-items:center;gap:2px;min-height:18px;margin:-2px 0}   /* a little thinner (34.8, was 26px; 43.2: thinner again) */
+.whead .wbtn{width:22px;height:22px;font-size:calc(13px*var(--tsz))}
+/* 43.2: where pointing works, only the widget's icon stays in its title bar; the name, line and buttons fade in when it's
+   pointed at or has the keyboard, and stay while it's being edited */
+.whead h3 > span,.whead h3::after,.whead > :not(h3){transition:opacity .2s}
+.whead h3::after{height:1px;opacity:.7}
+.whead h3 svg{width:calc(14px*var(--tsz));height:calc(14px*var(--tsz))}   /* the icon a little bigger than the smaller name */
+@media (hover:hover){
+  .widget:not(:hover,:focus-within,.wediting) .whead h3 > span,.widget:not(:hover,:focus-within,.wediting) .whead h3::after{opacity:0}
+  .widget:not(:hover,:focus-within,.wediting) .whead > :not(h3){opacity:0;pointer-events:none}
+}
+.whead h3{flex:1;display:flex;align-items:center;gap:6px;min-width:0;margin:0;font-size:calc(11.5px*var(--tsz));font-weight:600;color:var(--ink,var(--tc));text-transform:uppercase;letter-spacing:.06em}
 .whead h3 span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dashgrid:not([data-text=inside]) .whead h3 span{display:none}   /* Name below or hidden: the top bar keeps only the icon */
 .whead h3:has(.wrename)::after{display:none}
@@ -3027,6 +3219,33 @@ a.tile:is(:is(:hover,:focus-visible),:focus-visible) .face,button.tile:is(:is(:h
 .dashsay[hidden]{display:none}
 .wclock{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:2px;text-align:center}
 .wclock .big{font-size:clamp(20px,19cqi,72px);white-space:nowrap}   /* sized to the widget, on one line */
+/* 43.1: analog faces, as big as the widget allows with the date under them, in the theme's text color and a red second hand */
+.wclock:has(.analog){min-height:72px}   /* the face shrinks so the date and time zones still show */
+.wclock .analog{flex:1 1 0;width:100%;min-height:0;max-height:260px;overflow:visible;stroke:currentColor;stroke-linecap:round;fill:none}
+.wclock .analog .cface{fill:color-mix(in srgb,currentColor 6%,transparent);stroke-width:1.2;opacity:.9}
+.wclock .analog.dots .cface{fill:color-mix(in srgb,currentColor 5%,transparent)}
+.wclock .analog .cmarks{opacity:.85}
+.wclock .analog .cdot{fill:currentColor;stroke:none}
+.wclock .analog text{fill:currentColor;stroke:none;font:600 8.5px var(--font);text-anchor:middle;dominant-baseline:central}
+.wclock .analog .cred{stroke:#e5484d}
+.wclock .analog .ccap{fill:#e5484d;stroke:none}
+.wclock .analog .cart{fill:var(--tc,var(--glow));stroke:none}
+.wclock .analog .csky{opacity:.75}   /* 43.4: the little sun or moon, when Sun and Moon is on in Edit */
+.wclock:not([data-sky="1"]) .analog .csky{display:none}
+.wclock .analog .csun circle,.wclock .analog .cmoon{fill:currentColor;stroke:none}
+.wclock .analog .csun path{stroke-width:1}
+.wclock .analog .csky[data-pm="1"] .csun,.wclock .analog .csky:not([data-pm="1"]) .cmoon{display:none}
+.wclock .analog :is(.ch,.cm,.cs){transition:transform .25s cubic-bezier(.4,2.2,.5,1)}   /* the quartz tick */
+.wclock .analog.art :is(.ch,.cm,.cs){transition:transform .9s linear}
+/* 43.2: with other time zones, the faces share the space in one row, each centered with its name under it */
+.clockset{flex:1;min-height:0;display:flex;justify-content:center;align-items:stretch;gap:10px}
+.clockcell{flex:1 1 0;min-width:0;max-width:200px;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+.clockcell .wclock{flex:1;width:100%;min-height:0}
+.clockcell .wclock:has(.analog){min-height:40px}
+.cname{flex:none;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:calc(11px*var(--tsz));color:var(--wdim,var(--dim))}
+.cname .zgap{opacity:.75}
+.clockfacerow{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.clockfacerow .picmenu{width:120px}
 .wnow{display:flex;align-items:center;gap:10px}
 .wpic{display:grid;place-items:center;font-size:calc(30px*var(--tsz));color:var(--ink,var(--tc))}
 .wday .wpic{font-size:calc(18px*var(--tsz))}
@@ -3086,7 +3305,12 @@ a.tile:is(:is(:hover,:focus-visible),:focus-visible) .face,button.tile:is(:is(:h
 .clocktabs{flex:none;display:flex;gap:4px;transition:opacity .2s}
 /* 35.3: the tabs only show while the Clock is pointed at or has the keyboard. They keep their place, so the time doesn't move.
    Touch screens can't point, so they always show there. */
-@media (hover:hover){.w-clock:not(:hover,:focus-within) .clocktabs{opacity:0}}
+/* 42.9: where pointing works, they float over the bottom of the Clock instead of keeping an empty strip, so what's under
+   them (the other time zones) shows until the Clock is pointed at */
+@media (hover:hover){
+  .w-clock .clocktabs{position:absolute;z-index:2;left:8px;right:8px;bottom:6px;padding:3px;background:var(--menu);border:1px solid var(--controlborder,var(--line));border-radius:min(var(--pill,4px),8px);box-shadow:0 4px 14px rgba(0,0,0,.35)}
+  .w-clock:not(:hover,:focus-within) .clocktabs{opacity:0;pointer-events:none}
+}
 .clocktabs .more{flex:1;justify-content:center;min-height:0;padding:2px 6px;font-size:calc(12px*var(--tsz))}
 .clocktabs .more[aria-pressed=true]{color:var(--btntext,#03202b);background:var(--btn,#6bdcf0);border-color:transparent}
 .clocknext{display:flex;align-items:center;justify-content:center;gap:4px;margin:0}
@@ -3097,8 +3321,17 @@ a.tile:is(:is(:hover,:focus-visible),:focus-visible) .face,button.tile:is(:is(:h
 .wzone{flex:none;font-weight:600;font-variant-numeric:tabular-nums}
 .zonelist .check{gap:3px;font-size:calc(12px*var(--tsz))}
 .zoneadd{display:flex;align-items:center;gap:6px}
-.zoneadd select{flex:1;min-width:0}
-.zoneadd .more{flex:none;min-height:0;padding:4px 12px;font-size:calc(13px*var(--tsz))}
+.zoneadd input{flex:1;min-width:0}
+/* 40.4: matches for the time zone search, each with how far ahead or behind it is; the same "+5h" shows on each added zone */
+.zonefound{display:flex;flex-wrap:wrap;gap:5px}
+.zonefound:empty{display:none}
+.zonefound button{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:baseline;gap:6px;padding:3px 9px;font-size:calc(13px*var(--tsz));color:inherit;
+  background:color-mix(in srgb,var(--base,#040b16) 28%,transparent);border:1px solid color-mix(in srgb,var(--controlborder,var(--line)) 55%,transparent);border-radius:min(var(--pill,4px),8px)}
+.zonefound button:is(:hover,:focus-visible){color:var(--btntext,#03202b);background:var(--btn,#6bdcf0);border-color:transparent}
+.zonefound small,.zonelist .zgap{font-size:calc(11px*var(--tsz));opacity:.75;font-variant-numeric:tabular-nums}
+.zonelist .zgap{flex:none;color:var(--wdim,var(--dim))}
+@container (max-width: 230px){ .zonelist .zgap,.cname .zgap{display:none} }   /* 43.3: a small Clock keeps just the city and time */
+.zonenone{margin:0;font-size:calc(12px*var(--tsz));color:var(--wdim,var(--dim))}
 /* While editing: Add a Tile or Widget in the corner (35.1) */
 .dashplus{all:unset;box-sizing:border-box;position:absolute;right:10px;bottom:10px;z-index:5;display:grid;place-items:center;width:34px;height:34px;cursor:pointer;font-size:calc(18px*var(--tsz));color:var(--btntext,#03202b);background:var(--btn,#6bdcf0);border-radius:50%;box-shadow:0 4px 14px rgba(0,0,0,.45);transition:filter .16s ease-out,transform .16s ease-out}
 .dashplus svg{width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
@@ -3200,11 +3433,23 @@ a.tile:is(:is(:hover,:focus-visible),:focus-visible) .face,button.tile:is(:is(:h
    the button at the bottom right, and the moving background blurred behind it.
    38.8: it sits on the panel itself, centered and popping in just like Home's, so it doesn't slide with the page
    (38.6 and 38.7 put it in the reader, which slides in when the page changes). */
-.panel > .rempty{position:absolute;top:50%;left:50%;z-index:6;translate:-50% -50%;box-sizing:border-box;width:min(420px,calc(100% - 24px));max-height:calc(100% - 24px);overflow:auto;padding:18px 20px;
+.panel > .rempty{position:absolute;top:50%;left:50%;z-index:4;   /* 40.7: under Settings (5), which it covered */translate:-50% -50%;box-sizing:border-box;width:min(420px,calc(100% - 24px));max-height:calc(100% - 24px);overflow:auto;padding:18px 20px;
   text-align:left;color:var(--text);background:var(--menu);border:1px solid var(--glow);border-radius:min(var(--pill,4px),12px);box-shadow:0 12px 36px rgba(0,0,0,.55);animation:askin .2s ease-out}
 .rempty h3{margin:0 0 8px;font-size:calc(17px*var(--tsz))}
 .rempty p{margin:0 0 14px;font-size:calc(14px*var(--tsz));line-height:1.45}
 .rempty .rproxy{font-size:calc(13px*var(--tsz));color:var(--dim);overflow-wrap:anywhere}   /* the feed proxy note (37.7) */
+.rempty .rproxy p{margin:0 0 14px}
+/* 39.2: Read Here (39.3), a small button in the line, opens the proxy details below it */
+.rhelp{all:unset;cursor:pointer;color:var(--link,var(--glow));text-decoration:underline;text-underline-offset:2px}
+.rhelp:is(:hover,:focus-visible){color:var(--text)}
+.rhelp:focus-visible{outline:2px solid var(--focus,#fff);outline-offset:2px}
+.rempty .rproxyhelp{margin-top:-6px;padding:8px 10px;border-left:2px solid var(--glow);background:rgba(128,128,128,.12);overflow-wrap:anywhere}
+/* 39.9: News Settings' Feed Proxy fold: a small round i in its title, in the link color like Read Here */
+.nsinfo{all:unset;box-sizing:border-box;cursor:pointer;display:inline-grid;place-items:center;width:18px;height:18px;margin-left:8px;border:1px solid currentColor;border-radius:50%;
+  color:var(--link,var(--glow));font:italic 700 calc(11px*var(--tsz))/1 Georgia,serif}
+.nsinfo:is(:hover,:focus-visible),.nsinfo[aria-expanded=true]{color:var(--text)}
+.nsinfo:focus-visible{outline:2px solid var(--focus,#fff);outline-offset:2px}
+.nsproxy .rproxyhelp{margin:8px 0 0;padding:8px 10px;border-left:2px solid var(--glow);background:rgba(128,128,128,.12);font-size:calc(13px*var(--tsz));color:var(--dim);overflow-wrap:anywhere}
 /* 38.8: behind the card, the reader's own blobs give way to the page's animation, blurred like Home's (.risking), so the blur
    doesn't move going between Home and News. A card waits for its page to slide in (cardlate), then pops up like on a reload. */
 .panel:has(> .rempty) .reader > .lava{opacity:0}
@@ -3224,12 +3469,25 @@ a.tile:is(:is(:hover,:focus-visible),:focus-visible) .face,button.tile:is(:is(:h
 /* The lava lamp: soft blobs in the animation's colors drifting slowly behind the page. They keep moving with reduced motion,
    because they're slow and soft. */
 .lava{position:absolute;inset:0;z-index:-1;overflow:hidden;border-radius:min(var(--radius,6px),12px);pointer-events:none}
-.lava i{position:absolute;width:46%;aspect-ratio:1;border-radius:50%;filter:blur(48px);opacity:.42;background:radial-gradient(circle,var(--c) 0,transparent 68%);animation:lava 34s linear infinite alternate}   /* linear (36.2), so the blobs don't stop at each point of the path */
+.lava i{position:absolute;width:46%;aspect-ratio:1;border-radius:50%;filter:blur(48px);opacity:.42;background:radial-gradient(circle,var(--c) 0,transparent 68%);animation:lava var(--d,34s) linear infinite alternate}   /* linear (36.2), so the blobs don't stop at each point of the path */
 .lava i:nth-child(1){--c:var(--blue);left:-8%;top:-10%}
-.lava i:nth-child(2){--c:var(--glow);right:-6%;top:20%;animation-duration:41s;animation-delay:-12s}
-.lava i:nth-child(3){--c:var(--mint,var(--glow));left:25%;bottom:-20%;animation-duration:47s;animation-delay:-25s}
-.lava i:nth-child(4){--c:var(--glow);left:40%;top:-15%;width:30%;animation-duration:29s;animation-delay:-7s}
+.lava i:nth-child(2){--c:var(--glow);right:-6%;top:20%;--d:41s;animation-delay:-12s}
+.lava i:nth-child(3){--c:var(--mint,var(--glow));left:25%;bottom:-20%;--d:47s;animation-delay:-25s}
+.lava i:nth-child(4){--c:var(--glow);left:40%;top:-15%;width:30%;--d:29s;animation-delay:-7s}
 :root[data-mode=light] .lava i{opacity:.3}
+/* 40.7: Settings > Theme > Saved Themes: four slots, each a whole look. No colorways; a slot is one look. */
+#saved{margin-top:12px;padding-top:10px;border-top:1px solid var(--line2)}
+#savedname{margin:0 0 8px;font-size:calc(13px*var(--tsz));color:var(--dim);letter-spacing:.04em}
+#savedslots{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#savedslots .slot{display:flex;align-items:center;justify-content:flex-start;gap:8px;min-width:0;text-align:left}
+.slot .slotnum{flex:none;opacity:.6;font-variant-numeric:tabular-nums}
+.slot .slotname{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.slot.empty .slotname{color:var(--dim);font-style:italic}
+#saved.picking .slot{box-shadow:inset 0 0 0 1px var(--glow)}
+#saved [aria-pressed=true]{color:var(--btntext,#03202b);background:var(--btn,#6bdcf0);border-color:transparent}
+#saved .savedbtns{margin-top:8px}
+#savedsay{margin:6px 0 0;font-size:calc(12px*var(--tsz));color:var(--dim)}
+#savedsay:empty{display:none}
 @keyframes lava{
   0%{transform:translate(0,0) scale(1);border-radius:50%}
   33%{transform:translate(18%,14%) scale(1.15);border-radius:44% 56% 52% 48%}
@@ -3326,6 +3584,9 @@ details.nsgroup .nsgrid{padding:2px 12px 12px}
    changes the same way when the keyboard reaches it (every :hover in these styles is :is(:hover,:focus-visible)). Boxes, menus
    and sliders glow in the theme's color instead. */
 :focus-visible{outline:none!important}
+/* 40.2: the white rings some buttons drew instead (the info arrow, full screen, the about buttons) go too; their own
+   highlight already shows where the keyboard is */
+:is(.get,#full,#about,#brush):focus-visible{box-shadow:none!important}
 :is(input:not([type=range],[type=checkbox],[type=radio]),select,textarea):focus-visible{border-color:var(--glow)!important;box-shadow:0 0 0 1px var(--glow),0 0 8px color-mix(in srgb,var(--glow) 45%,transparent)}
 input[type=range]:focus-visible{filter:drop-shadow(0 0 4px var(--glow)) brightness(1.15)}
 :is(input[type=checkbox],input[type=radio]):focus-visible{box-shadow:0 0 0 2px var(--glow)}
@@ -3800,7 +4061,7 @@ for (const skin of Object.keys(TONES)) {
 // so older saved sets have none (100).
 const customTone = () => { const [h, s, b, c = 100] = (look.custom || "").split(",").map(Number); return h >= 0 && s >= 0 && b > 0 ? ["custom", "Custom", [h, s / 100, .02 * s / 100], [h, s / 100, .08 * s / 100], [h, s / 100, .08 * s / 100], undefined, b / 100, (c || 100) / 100] : undefined; };
 // Default's own colors are a set too: Seventh Heaven's look, darkened to near-black, in graphite. Its four others are in TONES.
-const PRIME_BASE = ["graphite", "Graphite", [250, .06, .003, .38], [250, .12, .02, .62], [250, .12, .015], {}];   // 33.7: a little darker
+const PRIME_BASE = ["graphite", "Graphite", [70, .035, .002, .38], [70, .07, .01, .62], [70, .07, .008], {}];   // 33.7: a little darker. 39.1: a slightly warm gray (was a cool blue gray, hue 250) to suit the warm text
 const toneOf = () => look.tone === "custom" ? customTone() : (TONES[look.skin] || []).find(([id]) => id === look.tone) || (look.skin === "prime" && look.tone !== "custom" ? PRIME_BASE : undefined);
 const isSeventh = skin => !skin || skin === "prime";   // Default is Seventh Heaven's look in its own colors
 const COLOR = /#[0-9a-f]{3,8}\b|rgba?\([\d.,\s]+\)/gi;
@@ -3970,8 +4231,7 @@ function applyLook() {
   else delete root.dataset.controls;
   applyTone();
   flatButtons();
-  if (window.drawGear) drawGear();   // not ready yet the first time
-  if (window.showTones) showTones();
+  if (window.drawGear) drawGear();   // not ready yet the first time  if (window.showTones) showTones();
   if (window.drawViz) drawViz();
   if (window.syncDashPickers) syncDashPickers();   // the Home panel's color pickers show the new theme's colors while unset
   if (window.vizColors && document.querySelector(".vizpick1")) showVizColor();   // so does Animation Color, after a mode change too
@@ -4026,20 +4286,22 @@ applyLook();
           <label>Contrast <input id="customc" type="range" min="50" max="150" step="5"></label>
           <div class="customrow"><button id="customreset" class="more plain" type="button">Reset</button><button id="customdone" class="more plain" type="button">Done</button></div>
         </div>
-        <div id="ownmark" class="customrow"><label for="markpick">Theme Marker</label><input id="markletters" class="letterbox" type="text" maxlength="2" autocomplete="off" spellcheck="false" aria-label="Theme Marker Letters" title="One or two letters" hidden><select id="markpick" class="picmenu" autocomplete="off"></select></div>
-        <div id="owngear" class="customrow"><label for="gearcenter">Gear Center</label><input id="gearletters" class="letterbox" type="text" maxlength="2" autocomplete="off" spellcheck="false" aria-label="Gear Center Letters" title="One or two letters" hidden><select id="gearcenter" class="picmenu" autocomplete="off"></select></div>
+        <div id="ownmark" class="customrow"><label for="markpick">Theme Marker</label><i id="markpreview" class="rowpreview" aria-hidden="true" title="Theme Marker Preview"></i><input id="markletters" class="letterbox" type="text" maxlength="2" autocomplete="off" spellcheck="false" aria-label="Theme Marker Letters" title="One or two letters" hidden><select id="markpick" class="picmenu" autocomplete="off"></select></div>
+        <div id="owngear" class="customrow"><label for="gearcenter">Gear Center</label><i id="gearpreview" class="rowpreview" aria-hidden="true" title="Gear Center Preview"></i><input id="gearletters" class="letterbox" type="text" maxlength="2" autocomplete="off" spellcheck="false" aria-label="Gear Center Letters" title="One or two letters" hidden><select id="gearcenter" class="picmenu" autocomplete="off"></select></div>
         <div id="owncolors" class="customrow"><label for="markcolor">Color</label><span class="colorpair"><input id="markcolor" type="color" autocomplete="off" aria-label="Theme Marker Color" title="Theme Marker"><input id="gearcolor" type="color" autocomplete="off" aria-label="Gear Color" title="Gear"><button id="markcolorclear" class="more plain" type="button">Theme</button></span></div>
         <div class="themebtns"><button id="thememore" class="more" type="button" aria-expanded="false" aria-controls="skin">More</button><button id="themeshuffle" class="more plain" type="button" aria-controls="skin"></button></div>
+        <div id="saved" role="group" aria-labelledby="savedname"><p id="savedname">Saved Themes</p><div id="savedslots"></div><div class="customrow savedbtns"><button id="savenow" class="more plain" type="button" aria-pressed="false">Save</button><button id="saveclear" class="more plain" type="button" aria-pressed="false">Clear</button></div><p id="savedsay" role="status"></p></div>
         </div>
         <div id="panepage" class="pane" role="tabpanel" aria-labelledby="tabpage" hidden>
+        <div id="ownfont" class="customrow"><label for="fontpick">Font</label><select id="fontpick" class="picmenu" autocomplete="off"><option value="">Current Theme</option></select></div>
+        <div id="owntext" class="customrow"><label for="textpick">Text Size</label><select id="textpick" class="picmenu" autocomplete="off"><option value="larger">Larger</option><option value="large">Large</option><option value="">Normal</option><option value="small">Small</option></select></div>
         <div id="owncase" class="customrow"><label for="casepick">Letter Case</label><select id="casepick" class="picmenu" autocomplete="off"><option value="upper">All Caps</option><option value="">Normal</option></select></div>
         <div id="ownbg" class="customrow"><label for="bgpick">Page Background</label><input id="bgcolor" type="color" autocomplete="off" aria-label="Page Background Color" title="Background Color" hidden><input id="bgcolor2" type="color" autocomplete="off" aria-label="Second Page Background Color" title="Second Color" hidden><select id="bgpick" class="picmenu" autocomplete="off"></select></div>
         <div id="ownheight" class="customrow"><label for="heightpick">Page Height</label><select id="heightpick" class="picmenu" autocomplete="off"><option value="full">Full</option><option value="tall">Tall</option><option value="">Medium</option><option value="compact">Compact</option><option value="short">Short</option></select></div>
         <div id="ownwidth" class="customrow"><label for="widthpick">Page Width</label><select id="widthpick" class="picmenu" autocomplete="off"><option value="full">Full</option><option value="wide">Wide</option><option value="">Medium</option><option value="narrow">Narrow</option><option value="xnarrow">Extra Narrow</option></select></div>
         <div id="ownplace" class="customrow"><label for="placepick">Page Position</label><select id="placepick" class="picmenu" autocomplete="off"><option value="">Top</option><option value="center">Center</option><option value="bottom">Bottom</option></select></div>
-        <div id="owntext" class="customrow"><label for="textpick">Text Size</label><select id="textpick" class="picmenu" autocomplete="off"><option value="larger">Larger</option><option value="large">Large</option><option value="">Normal</option><option value="small">Small</option></select></div>
         <div id="ownzoom" class="customrow"><label for="zoompick">Zoom</label><select id="zoompick" class="picmenu" autocomplete="off"><option value="125">125%</option><option value="110">110%</option><option value="">100%</option><option value="90">90%</option><option value="80">80%</option></select></div>
-        <div id="ownicon" class="customrow"><label for="iconpick">Site Icon</label><input id="iconletters" class="letterbox" type="text" maxlength="2" autocomplete="off" spellcheck="false" aria-label="Site Icon Letters" title="One or two letters" hidden><input id="iconcolor" type="color" autocomplete="off" aria-label="Site Icon Color" title="Letter Color" hidden><select id="iconpick" class="picmenu" autocomplete="off"><option value="">Theme Marker</option><option value="letters">Letters</option><option value="picture">Picture</option></select></div>
+        <div id="ownicon" class="customrow"><label for="iconpick">Favicon</label><i id="iconpreview" class="rowpreview" aria-hidden="true" title="Favicon Preview"></i><input id="iconletters" class="letterbox" type="text" maxlength="2" autocomplete="off" spellcheck="false" aria-label="Favicon Letters" title="One or two letters" hidden><input id="iconcolor" type="color" autocomplete="off" aria-label="Favicon Color" title="Letter Color" hidden><select id="iconpick" class="picmenu" autocomplete="off"><option value="">Theme Marker</option><option value="letters">Letters</option><option value="picture">Picture</option></select></div>
         <div class="extras"><button id="clockbtn" class="more plain" type="button" title="Show Clock" aria-label="Show Clock" aria-pressed="false" aria-controls="zone"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M10 6v4l2.500 2"/></svg></button><button id="controlsbtn" class="more plain" type="button" title="Show Controls" aria-label="Show Controls" aria-pressed="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2.500 5.500h15v9h-15zM5.500 8.500h1M9.500 8.500h1M13.500 8.500h1M6 11.500h8"/></svg></button><button id="zonebtn" class="more" type="button" aria-expanded="false" aria-controls="zone" hidden>Time Zone <span id="zonebtnname"></span></button></div>
         <input id="controls" type="checkbox" autocomplete="off" hidden><input id="clockon" type="checkbox" autocomplete="off" hidden>
         <div id="zone" hidden>
@@ -4049,8 +4311,8 @@ applyLook();
         </div>
         </div>
         <!-- The tools update this line with each version, so keep its format. -->
-        <div class="about"><button id="about" type="button" title="Version" aria-label="Version and date" aria-expanded="false" aria-controls="version">i</button><div class="slide"><p id="version"><span>Version 39.0</span><span>Last modified 2026-12-07</span></p>
-          <div id="makers"><button type="button" data-make="Chrome" title="Chrome Theme Editor" aria-label="Chrome Theme Editor"></button><button type="button" data-make="Firefox" title="Firefox Theme Editor" aria-label="Firefox Theme Editor"></button></div></div>
+        <div class="about"><button id="about" type="button" title="Version" aria-label="Version and date" aria-expanded="false" aria-controls="version">i</button><div class="slide"><p id="version"><span>Version 43.6</span><span>Last modified 2026-12-07</span></p>
+          <div id="makers"><button type="button" data-make="Chrome" title="Chrome Theme Editor" aria-label="Chrome Theme Editor"></button><button type="button" data-make="Firefox" title="Firefox Theme Editor" aria-label="Firefox Theme Editor"></button><button id="wallopen" type="button" title="Wallpaper Maker" aria-label="Wallpaper Maker"></button></div></div>
           <button id="brush" type="button" title="Browser Theme Editors" aria-label="Browser Theme Editors" aria-expanded="false" aria-controls="makers"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M17.500 2.500c-4 1.500-7.500 5-9.300 8.200l1.600 1.600c3.200-1.800 6.200-5.800 7.700-9.800zM7.200 11.600c-2.300-.2-3.200 1.300-3.400 3-.1 1.100-.7 1.900-1.600 2.400 3.400 1.100 6.800-.2 6.700-3.500z"/></svg></button></div>
       </div>
       <div id="tip" role="tooltip" hidden></div>
@@ -4059,7 +4321,7 @@ applyLook();
   <div class="help" id="help"></div>
   <nav id="nav" aria-label="Pages"></nav>
   <main class="panel">
-    <div class="bar"><button id="back" type="button" hidden aria-label="Back to categories"><span id="backto"></span></button><h2 id="title" tabindex="-1"></h2><p id="greet" hidden></p><span id="count" role="status"></span><button id="full" type="button" title="Full Screen (F)" aria-label="Full screen" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 8V3h5M12 3h5v5M17 12v5h-5M8 17H3v-5"/></svg></button></div>
+    <div class="bar"><button id="back" type="button" hidden aria-label="Back to categories"><span id="backto"></span></button><h2 id="title" tabindex="-1"></h2><p id="greet" hidden></p><span id="count" role="status"></span><button id="favbtn" type="button" aria-pressed="false" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.500l2.300 4.800 5.200.700-3.800 3.600.900 5.200L10 14.300l-4.600 2.500.900-5.200L2.500 8l5.200-.700z"/></svg></button><button id="full" type="button" title="Full Screen (F)" aria-label="Full screen" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 8V3h5M12 3h5v5M17 12v5h-5M8 17H3v-5"/></svg></button></div>
     <div class="list" id="list"></div>
   </main>
   <aside id="info" role="region" aria-label="Details" tabindex="-1" hidden></aside>
@@ -4084,6 +4346,21 @@ applyLook();
       </form>
     </div>
     <div class="makerbar makerfoot"><p id="makersaid" role="status"></p><button id="colorcopy" class="more plain" type="button"></button><a id="coloropen" class="more plain" target="_blank" rel="noopener noreferrer"></a><button id="makerhow" class="more plain" type="button" aria-expanded="false" aria-controls="makersteps"></button><button id="makersave" class="more plain main" type="submit" form="makerform"></button></div>
+  </dialog>
+  <!-- 41.5: the Wallpaper Maker. The picture fills the screen; its controls are a tab along the bottom. -->
+  <dialog id="wall" aria-labelledby="wallname">
+    <canvas id="wallview" role="img" aria-label="Wallpaper preview"></canvas>
+    <section id="walltab" class="vizpanel">
+      <div class="wallbar"><button id="walltoggle" class="more plain" type="button" aria-expanded="true" aria-controls="wallpanel"><span id="wallname">Wallpaper<span class="wallword"> Maker</span></span></button><p id="wallsaid" role="status"></p><button id="wallback" class="more plain icon" type="button"></button><button id="wallshuffle" class="more plain icon" type="button"></button><button id="wallfill" class="more plain icon" type="button"></button><button id="wallpng" class="more plain wallsave" type="button"></button><button id="walljpg" class="more plain wallsave" type="button"></button><button id="wallclose" class="close" type="button" aria-label="Close the Wallpaper Maker" title="Close (Esc)"></button></div>
+      <div id="wallpanel">
+        <span id="wallpalname">Style</span><div class="wallbtns" id="wallpals" role="group" aria-labelledby="wallpalname"></div>
+        <span id="wallcolname">Colors</span><div class="wallbtns" id="wallcolors" role="group" aria-labelledby="wallcolname"></div>
+        <span id="wallbasename" class="walladv">Base</span><div class="wallbtns walladv" id="wallbase" role="group" aria-labelledby="wallbasename"></div>
+        <span id="walladjname" class="walladv">Adjust</span><div class="wallbtns walladv" id="walladjust" role="group" aria-labelledby="walladjname"></div>
+        <span id="wallquickname">Size</span><div class="wallbtns" id="wallquick" role="group" aria-labelledby="wallquickname"></div>
+        <span></span><div class="wallbtns"><button id="wallmore" class="more plain" type="button" aria-expanded="false" aria-controls="wallpanel">More Options</button></div>
+      </div>
+    </section>
   </dialog>
   <dialog id="makerask" role="alertdialog" aria-labelledby="asktext"><p id="asktext"></p><div id="askbtns" class="makerbtns"></div></dialog>
   <span id="said" class="said" role="status"></span>
@@ -4953,6 +5230,7 @@ const INSIDE = Object.fromEntries(Object.entries({ "Game Mods": "Games", Links: 
   .filter(([p]) => items.some(it => it.page === p)));
 const pagesIn = p => Object.keys(INSIDE).filter(name => INSIDE[name] === p);
 const menuPage = p => INSIDE[p] ? menuPage(INSIDE[p]) : p;   // the page's place in the main menu
+const pageTab = () => $("nav").querySelector("button[data-page='" + menuPage(page) + "']");   // 40.6: that place's button on the left
 const inPage = (a, p) => a === p || (!!INSIDE[a] && inPage(INSIDE[a], p));   // whether page a is p or inside it, at any depth
 const upFrom = p => INSIDE[p] || p;   // the page one level up, where Back goes
 // Home is first, then News (37.7, the owner's choice), More is last, and the rest are sorted by name. Pages that only hold other
@@ -5725,7 +6003,7 @@ function pressButton(b, row, keyboard) {
   if (opener === b) return dismissInfo();
   if (!keyboard) choose(row, "pin");
   paneOpen = row === pinned;
-  openInfo(row, keyboard ? "keys" : "click");
+  openInfo(row, keyboard ? "stay" : "click");   // 39.2: Enter on the arrow stays on it, so Enter again closes it; Down goes to the links
 }
 
 // Copy text. Some browsers don't allow the new way when the page is opened from a file, so try the old way too.
@@ -5775,12 +6053,19 @@ function makeCopy(it) {
 }
 // A small copy button right after an item's name, shown when the name is pointed at. Text can't be selected on this page,
 // so this is how to copy a name. It's inside the name's button, so it's for the mouse; it doesn't select the item.
+const keyNameCopy = b => { b.classList.add("keyed"); return b; };   // shows it, so it can take the keyboard (39.2)
+// 39.2: the keyboard reaches it too: Right on a name goes to it first, then to the arrow, and Enter or Space copies.
+// While it has the keyboard it shows and is named for screen readers; otherwise it's hidden from them, like before.
 function makeNameCopy(it) {
   const b = el("span", "namecopy");
   b.title = "Copy Name";
+  b.tabIndex = -1;
   b.setAttribute("aria-hidden", "true");
   b.innerHTML = COPY_ICON;
   b.addEventListener("click", e => { e.stopPropagation(); e.preventDefault(); });
+  b.addEventListener("focus", () => { b.removeAttribute("aria-hidden"); b.setAttribute("role", "button"); b.setAttribute("aria-label", "Copy the name " + it.title); });
+  b.addEventListener("blur", () => { b.classList.remove("keyed"); b.setAttribute("aria-hidden", "true"); b.removeAttribute("role"); b.removeAttribute("aria-label"); });
+  b.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); b.click(); } });
   copyOnClick(b, it.title, "Copied: " + it.title, "Couldn't copy the name.");
   return b;
 }
@@ -5929,7 +6214,8 @@ function makeSub(name) {
 }
 
 // What the keyboard can reach in the panel. A page that's fading out doesn't count.
-const FIRST = "#list :is(.sub, .pick), main #full:not([hidden])", STOPS = FIRST + ", #list .jump";
+// 40.7: News' first-time card sits on the panel, outside the list, so its Read Here and Choose Sources are named too
+const FIRST = "#list :is(.sub, .pick), main.panel > .rempty:not(.leaving) :is(.rhelp, .main), main #full:not([hidden])", STOPS = FIRST + ", #list .jump";
 
 // Keyboard: go to the first choice, or the menu if there isn't one. Mouse: go to the title, so nothing looks selected.
 function focusView(keyboard) {
@@ -5977,7 +6263,11 @@ const RIBBONS = [
 // fades. It uses the theme's colors like the silk does. Every column's place comes from the time, so the clear and blurred
 // pictures match. The characters are half-width katakana, digits and a few symbols, made here so this file stays ASCII.
 const GLYPHS = Array.from({ length: 55 }, (_, n) => String.fromCharCode(0xFF66 + n)).concat("0123456789Z:.=*+<>".split(""));
-const VIZ_STYLES = [["silk", "Silk"], ["code", "Code Rain"]];
+const VIZ_STYLES = [["silk", "Silk"], ["code", "Code Rain"], ["ascii", "ASCII"]];   // 43.6: ASCII
+// 43.6: ASCII. A grid of text characters, from a space through to @, shows one effect after another (plasma, a tunnel,
+// ripples, fire, metaballs, a spiral, waves and a spinning cube), each for 12 seconds, with a 2-second blend into the next.
+// Brighter spots get denser characters and the theme's brighter color. Density sets the size of the characters.
+const ASCII_RAMP = " .,:;-~=+*x#%&@", ASCII_SIZE = { less: 1.3, normal: 1, more: .74 };
 // The most frames a second the clear animation draws. A PC that has trouble still drops to about 30 (see LEVELS).
 const VIZ_FPS = [30, 60, 90, 120];
 let vizFps = 60, vizNext = 0;
@@ -5987,7 +6277,8 @@ function pickFps(fps) {
   vizFps = fps;
   vizNext = 0;
   try { if (fps === 60) localStorage.removeItem("win-fresh-viz-fps"); else localStorage.setItem("win-fresh-viz-fps", fps); } catch (e) { /* not saved */ }
-  for (const b of vizPanel?.querySelectorAll("[data-fps]") || []) b.setAttribute("aria-pressed", String(+b.dataset.fps === fps));
+  const pick = vizPanel?.querySelector("#fpspick");   // 42.7: a menu
+  if (pick) pick.value = fps;
 }
 let vizStyle = "", vizRain = [];   // "" follows the theme: Red Pill starts with code rain, and the others with silk
 try { vizStyle = localStorage.getItem("win-fresh-viz-style") || ""; } catch (e) { /* follow the theme */ }
@@ -6073,7 +6364,8 @@ function pickStyle(key) {
 }
 // Density, kept separately for Silk and Code Rain (37.0). The buttons show the style that's showing.
 function showDensity() {
-  for (const b of vizPanel?.querySelectorAll("[data-density]") || []) b.setAttribute("aria-pressed", String(b.dataset.density === densityNow()));
+  const pick = vizPanel?.querySelector("#densitypick");   // 42.7: a menu
+  if (pick) pick.value = densityNow();
 }
 function pickDensity(key) {
   if (key === "normal") delete vizDensity[styleNow()]; else vizDensity[styleNow()] = key;
@@ -6112,32 +6404,26 @@ function makeVizOptions() {
     views.append(b);
   }
   panel.append(views);
-  const fps = el("div", "vizrow vizfps"), fpsButtons = el("div", "vizfpsbtns");
-  fpsButtons.setAttribute("role", "group");
-  fpsButtons.setAttribute("aria-label", "Frame Rate");
-  for (const n of VIZ_FPS) {
-    const b = el("button", "more plain", String(n));
-    b.type = "button";
-    b.dataset.fps = n;
-    b.title = n + " frames a second";
-    b.setAttribute("aria-pressed", String(n === vizFps));
-    b.addEventListener("click", () => pickFps(n));
-    fpsButtons.append(b);
-  }
-  fps.append(el("span", "", "Frame Rate"), fpsButtons);
+  // 42.7: Frame Rate and Density are menus, like Settings' other choices
+  const fps = el("div", "vizrow vizfps"), fpsPick = el("select", "picmenu");
+  fpsPick.id = "fpspick";
+  fpsPick.autocomplete = "off";
+  for (const n of VIZ_FPS) fpsPick.append(new Option(n + " fps", n));
+  fpsPick.value = vizFps;
+  fpsPick.addEventListener("change", () => pickFps(+fpsPick.value));
+  const fpsName = el("label", "", "Frame Rate");
+  fpsName.htmlFor = "fpspick";
+  fps.append(fpsName, fpsPick);
   panel.insertBefore(fps, views);   // above Normal and Full Screen, since it's for both
-  const dense = el("div", "vizrow vizfps"), denseButtons = el("div", "vizfpsbtns");   // Density, under Frame Rate (37.0)
-  denseButtons.setAttribute("role", "group");
-  denseButtons.setAttribute("aria-label", "Density");
-  for (const [key, name] of DENSITY) {
-    const b = el("button", "more plain", name);
-    b.type = "button";
-    b.dataset.density = key;
-    b.setAttribute("aria-pressed", String(key === densityNow()));
-    b.addEventListener("click", () => pickDensity(key));
-    denseButtons.append(b);
-  }
-  dense.append(el("span", "", "Density"), denseButtons);
+  const dense = el("div", "vizrow vizfps"), densePick = el("select", "picmenu");   // Density, under Frame Rate (37.0)
+  densePick.id = "densitypick";
+  densePick.autocomplete = "off";
+  for (const [key, name] of DENSITY) densePick.append(new Option(name, key));
+  densePick.value = densityNow();
+  densePick.addEventListener("change", () => pickDensity(densePick.value));
+  const denseName = el("label", "", "Density");
+  denseName.htmlFor = "densitypick";
+  dense.append(denseName, densePick);
   panel.insertBefore(dense, views);
   for (const [key, name, least, most] of VIZ_PARTS) {
     const label = el("label"), range = el("input");
@@ -6330,6 +6616,10 @@ function drawViz(time) {
     if (clear) drawCode(c, w, h, unit, t, light, 1);
     if (!blurred) return;
     drawCode(s, w, h, unit, t, light, 2);
+  } else if (styleNow() === "ascii") {   // 43.6
+    if (clear) drawAscii(c, w, h, unit, t, light, 1);
+    if (!blurred) return;
+    drawAscii(s, w, h, unit, t, light, 2);
   } else {
   const shapes = shapeSilk(w, h, unit, t), strands = SILK_DENSITY[densityNow()][0];
   drawOrbs(s, w, h, unit, t * .08, light);
@@ -6370,6 +6660,60 @@ function drawCode(c, w, h, unit, t, light, step) {
       const strength = (1 - k / length) ** 1.4;
       c.fillStyle = k ? (vizLook.dots || vizLook.fade[k < 3 ? "tip" : "high"])[Math.round(255 * strength * .9)] : light ? vizLook.high : "#e8ffe8";
       c.fillText(pick(col * 7919 + row * 104729 + Math.floor(t * (k ? 1.2 : 10) + seed + row * .37)), x, row * size);
+    }
+  }
+}
+// 43.6: the ASCII effects. Each takes x and y (-1 to 1 across the shorter side, so circles stay round) and the time, and
+// gives a brightness from 0 to 1. Cube is a wireframe that's worked out once per frame (see drawAscii).
+const ASCII_FX = [
+  (x, y, t) => (Math.sin(x * 3 + t) + Math.sin(y * 4 - t * 1.3) + Math.sin((x + y) * 2.5 + t * .7) + Math.sin(Math.hypot(x, y) * 6 - t * 2)) / 8 + .5,   // plasma
+  (x, y, t) => { const r = Math.hypot(x, y), a = Math.atan2(y, x); return (.5 + .5 * Math.sin(2.2 / (r + .12) - t * 3 + a * 3)) * Math.min(1, r * 1.6); },   // tunnel
+  (x, y, t) => { let v = 0; for (let k = 0; k < 3; k++) { const d = Math.hypot(x - .7 * Math.sin(t * .4 + k * 2.1), y - .5 * Math.cos(t * .33 + k * 1.7)); v += Math.sin(d * 16 - t * 4) * Math.exp(-d * 1.4); } return .5 + v / 3; },   // ripples
+  (x, y, t) => { const heat = (y + 1) / 2, flick = .5 + .5 * Math.sin(x * 7 + t * 3 + Math.sin(y * 5 - t * 5) * 2) * Math.sin(x * 3.1 - t * 2.3 + y * 4); return heat ** 1.6 * (.45 + .75 * flick) - .08; },   // fire
+  (x, y, t) => { let v = 0; for (let k = 0; k < 5; k++) { const bx = .8 * Math.sin(t * (.5 + k * .13) + k), by = .6 * Math.cos(t * (.4 + k * .11) + k * 2); v += .045 / ((x - bx) ** 2 + (y - by) ** 2 + .01); } return Math.min(1, v * .45) ** 1.5; },   // metaballs
+  (x, y, t) => { const r = Math.hypot(x, y), a = Math.atan2(y, x); return (.5 + .5 * Math.sin(a * 5 + r * 9 - t * 2.4)) * Math.max(0, 1 - r * .55); },   // spiral
+  (x, y, t) => { let v = 0; for (let k = 0; k < 3; k++) v += Math.exp(-Math.abs(y - .45 * Math.sin(x * (2 + k) + t * (1.2 + k * .4) + k) - (k - 1) * .35) * 9); return Math.min(1, v); },   // waves
+  null   // cube
+];
+function asciiCube(t) {   // the cube's 12 edges, turned and drawn in perspective, as 2D line ends
+  const p = [], ax = t * .7, ay = t * .9;
+  for (const x of [-1, 1]) for (const y of [-1, 1]) for (const z of [-1, 1]) {
+    let [a, b, c] = [x, y * Math.cos(ax) - z * Math.sin(ax), y * Math.sin(ax) + z * Math.cos(ax)];
+    [a, c] = [a * Math.cos(ay) + c * Math.sin(ay), -a * Math.sin(ay) + c * Math.cos(ay)];
+    const k = 1.6 / (c + 4.2);
+    p.push([a * k * 1.25, b * k * 1.25]);
+  }
+  const lines = [];
+  for (let i = 0; i < 8; i++) for (const bit of [1, 2, 4]) if (!(i & bit)) lines.push([p[i], p[i | bit]]);
+  return (x, y) => {
+    let best = 9;
+    for (const [[x1, y1], [x2, y2]] of lines) {
+      const dx = x2 - x1, dy = y2 - y1, u = Math.max(0, Math.min(1, ((x - x1) * dx + (y - y1) * dy) / (dx * dx + dy * dy)));
+      best = Math.min(best, Math.hypot(x - x1 - u * dx, y - y1 - u * dy));
+    }
+    return Math.max(0, 1 - best * 11);
+  };
+}
+function drawAscii(c, w, h, unit, t, light, step) {
+  const size = Math.max(9, unit / 34) * ASCII_SIZE[densityNow()] * (step > 1 ? 1.5 : 1), gap = size * .62, cols = Math.ceil(w / gap), rows = Math.ceil(h / size);
+  const span = 12, n = ASCII_FX.length, at = t % (span * n), now = Math.floor(at / span), into = at % span;
+  const mix = into > span - 2 ? (q => q * q * (3 - 2 * q))((into - (span - 2)) / 2) : 0, next = (now + 1) % n;
+  const fxOf = k => ASCII_FX[k] || asciiCube(t), a = fxOf(now), b = mix ? fxOf(next) : null, half = Math.min(w, h) / 2;
+  c.font = size + "px \"Cascadia Mono\", Consolas, monospace";
+  c.textAlign = "center";
+  c.textBaseline = "middle";
+  const fade = vizLook.fade.high, top = vizLook.fade.tip, last = ASCII_RAMP.length - 1;
+  for (let row = 0; row < rows; row++) {
+    const py = (row + .5) * size, y = (py - h / 2) / half;
+    for (let col = 0; col < cols; col++) {
+      const px = (col + .5) * gap, x = (px - w / 2) / half;
+      let v = a(x, y, t);
+      if (b) v += (b(x, y, t) - v) * mix;
+      v = Math.max(0, Math.min(1, v)) ** 1.5;   // more contrast: the dim parts become empty space
+      const ch = Math.round(v * last);
+      if (!ch) continue;
+      c.fillStyle = (v > .82 ? top : fade)[Math.round(255 * (.25 + .7 * v))];
+      c.fillText(ASCII_RAMP[ch], px, py);
     }
   }
 }
@@ -6533,6 +6877,33 @@ function startFade() {
   fadeBack = false;
 }
 
+// 39.1: the search results start with Search the Web, which opens the words in a new tab with one of the big search sites.
+// DuckDuckGo is the default (private, like the rest of the kit); a different choice is remembered. The rest are in alphabetical order.
+const WEB_SEARCH = [["DuckDuckGo", "https://duckduckgo.com/?q="],   // Bing, Brave Search and Yahoo taken out (39.7), then Startpage (39.8), the owner's choice
+  ["Ecosia", "https://www.ecosia.org/search?q="], ["Google", "https://www.google.com/search?q="]];
+function webSearchRow() {
+  const words = $("q").value.trim(), row = el("div", "websearch"), link = el("a", "more plain main", "Search the Web"), pick = el("select", "picmenu");
+  let chosen = WEB_SEARCH[0][0];
+  try { const saved = localStorage.getItem("win-fresh-websearch"); if (WEB_SEARCH.some(w => w[0] === saved)) chosen = saved; } catch (e) { /* DuckDuckGo */ }
+  for (const [name] of WEB_SEARCH) { const o = el("option", "", name); o.value = name; pick.append(o); }
+  pick.value = chosen;
+  pick.setAttribute("aria-label", "Web Search Site");
+  pick.title = "Web Search Site";
+  link.target = "_blank";
+  link.rel = "noopener noreferrer";
+  const point = () => {
+    const [name, url] = WEB_SEARCH.find(w => w[0] === pick.value);
+    link.href = url + encodeURIComponent(words);
+    link.setAttribute("aria-label", "Search the web for " + words + " with " + name);
+  };
+  pick.addEventListener("change", () => {
+    try { if (pick.value === WEB_SEARCH[0][0]) localStorage.removeItem("win-fresh-websearch"); else localStorage.setItem("win-fresh-websearch", pick.value); } catch (e) { /* not saved */ }
+    point();
+  });
+  point();
+  row.append(link, pick);
+  return row;
+}
 // Searching doesn't fade, because it would flicker while typing.
 function render(fade = false) {
   clearPick();
@@ -6561,6 +6932,7 @@ function render(fade = false) {
     if (!words.length && b.dataset.page === menuPage(page)) b.setAttribute("aria-current", "page");
     else b.removeAttribute("aria-current");
   }
+  drawFavorites();   // 39.4: the star, and which favorite is showing
   const bare = !words.length && page === HOME_PAGE && !homeSections.length;   // just the animation
   $("title").removeAttribute("aria-label");
   showViz(bare);
@@ -6572,6 +6944,7 @@ function render(fade = false) {
 
   if (words.length) {
     const shown = items.filter(it => words.every(w => it.find.includes(w)));
+    list.append(webSearchRow());   // 39.1
     let last = "", rows = null;
     for (const it of shown) {
       const head = it.page + " / " + it.group;
@@ -6636,13 +7009,14 @@ function render(fade = false) {
 // The address keeps your place, so the browser's Back button works too. Home uses the plain address.
 // Each theme editor has its own, so it opens again after a refresh or from a bookmark.
 const EDITOR = "theme-editor";
+const WALL_ADDRESS = "ezwp";   // 41.7: the Wallpaper Maker's address, #ezwp
 const editorIn = hash => {
   const [first, kind] = hash.slice(1).split("/");
   return first === EDITOR ? Object.keys(MAKERS).find(name => name.toLowerCase() === kind) : undefined;
 };
 // An item whose details are open adds its name, so it can be bookmarked, like #drivers/graphics-processor-and-chipset/amd.
 let openItem = "", wantItem = "";   // the open item's name in the address, and one the address asked for
-const address = () => $("maker").open ? "#" + EDITOR + "/" + making.toLowerCase() : page === HOME_PAGE ? "" : "#" + slug(page) + (group ? "/" + slug(group) : "") + (openItem ? "/" + openItem : "");
+const address = () => $("wall").open ? "#" + WALL_ADDRESS : $("maker").open ?"#" + EDITOR + "/" + making.toLowerCase() : page === HOME_PAGE ? "" : "#" + slug(page) + (group ? "/" + slug(group) : "") + (openItem ? "/" + openItem : "");
 function setAddress() {
   if (location.hash === address()) return;
   if (address()) location.hash = address();
@@ -6727,6 +7101,260 @@ for (const n of names) {
   $("nav").append(b);
 }
 $("nav").parentElement.style.setProperty("--pages", names.length);
+// ---------- Favorites (39.4) ----------
+// The star in the title bar adds the page or category being shown to Favorites, under the menu, and takes it off again.
+// They're kept in this browser (win-fresh-favorites) as "Page" or "Page/Category", in the owner's order (40.1; alphabetical before).
+// Home and Search can't be favorites. A saved one whose page is gone is skipped.
+const FAV_KEY = "win-fresh-favorites";
+var favorites = [];   // var: render can run before this line
+try { favorites = JSON.parse(localStorage.getItem(FAV_KEY) || "[]").filter(x => typeof x === "string"); } catch (e) { /* none */ }
+const favName = key => key.includes("/") ? key.slice(key.indexOf("/") + 1) : key;
+const favValid = key => {
+  const [p, g] = key.includes("/") ? [key.slice(0, key.indexOf("/")), key.slice(key.indexOf("/") + 1)] : [key, ""];
+  return p !== HOME_PAGE && (names.includes(p) || !!INSIDE[p]) && (!g || items.some(it => it.page === p && it.group === g));
+};
+const favNow = () => searching() || page === HOME_PAGE ? "" : page + (group ? "/" + group : "");
+function saveFavorites() {
+  try { if (favorites.length) localStorage.setItem(FAV_KEY, JSON.stringify(favorites)); else localStorage.removeItem(FAV_KEY); } catch (e) { /* not saved */ }
+}
+// 40.1: under a Favorites title, in the owner's own order: drag one into place (41.6: in Edit Favorites), or move the selected one with Alt+Up and
+// Alt+Down (Alt+Left and Alt+Right on phones, where the menu is across the top). New ones go at the end. Only Favorites move;
+// the menu above them stays as it is.
+var dragFav = "";
+// 41.6: Edit Favorites. Dragging only works while it's on, and the favorites jiggle a little to show it. Clicking one picks it,
+// and up and down arrows appear beside it; they stay where they appeared while it moves, so they can be clicked again and
+// again. Esc, the pencil again, or clicking anywhere else is done.
+var favEditing = false, favPicked = "";
+const favArrows = el("div", "favarrows");
+favArrows.hidden = true;
+for (const [dir, path, name] of [[-1, "M5 12.500l5-5 5 5", "Move Up"], [1, "M5 7.500l5 5 5-5", "Move Down"]]) {
+  const b = el("button");
+  b.type = "button";
+  b.tabIndex = -1;   // the keyboard uses Alt and an arrow
+  b.title = name;
+  b.setAttribute("aria-label", name);
+  b.innerHTML = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="' + path + '"/></svg>';
+  b.addEventListener("click", () => {
+    const list = favorites.filter(favValid), i = list.indexOf(favPicked), other = list[i + dir];
+    if (i >= 0 && other) moveFavorite(favPicked, other, dir > 0);
+  });
+  favArrows.append(b);
+}
+document.body.append(favArrows);
+function showFavEditing() {
+  const nav = $("nav"), pen = $("favedit");
+  nav.classList.toggle("favediting", favEditing);
+  if (pen) {
+    pen.setAttribute("aria-pressed", String(favEditing));
+    pen.title = favEditing ? "Done Moving Favorites" : "Edit Favorites";
+    pen.setAttribute("aria-label", pen.title);
+  }
+  const list = favorites ? favorites.filter(favValid) : [], i = list.indexOf(favPicked);
+  const b = favEditing && i >= 0 && nav.querySelector(".fav[data-fav='" + CSS.escape(favPicked) + "']");
+  favArrows.hidden = !b;
+  if (!b) return delete favArrows.dataset.placed;
+  if (!favArrows.dataset.placed) {   // beside the favorite when it's picked, and then it stays put
+    const r = b.getBoundingClientRect();
+    favArrows.style.left = Math.round(r.right + 6) + "px";
+    favArrows.style.top = Math.round(r.top + (r.height - favArrows.offsetHeight) / 2) + "px";
+    favArrows.dataset.placed = "1";
+  }
+  favArrows.firstChild.disabled = i === 0;
+  favArrows.lastChild.disabled = i === list.length - 1;
+}
+function setFavEditing(on) {
+  favEditing = on;
+  favPicked = "";
+  delete favArrows.dataset.placed;
+  for (const b of $("nav").querySelectorAll(".fav.picked")) b.classList.remove("picked");
+  showFavEditing();
+}
+function pickFav(key) {
+  favPicked = favPicked === key ? "" : key;
+  delete favArrows.dataset.placed;
+  for (const b of $("nav").querySelectorAll(".fav")) b.classList.toggle("picked", b.dataset.fav === favPicked);
+  showFavEditing();
+}
+document.addEventListener("pointerdown", e => {
+  if (favEditing && !e.target.closest?.("nav .fav, #favedit, .favarrows")) setFavEditing(false);
+  if (!e.target.closest?.(".favminus")) for (const f of document.querySelectorAll("nav .fav.confirming")) { f.classList.remove("confirming"); f.querySelector(".favminus").textContent = "\u2212"; }   // 43.5: a click elsewhere cancels Remove
+}, true);
+addEventListener("resize", () => { if (favPicked) { delete favArrows.dataset.placed; showFavEditing(); } });
+function moveFavorite(from, to, after) {
+  const list = favorites.filter(favValid);
+  if (from === to || !list.includes(from) || !list.includes(to)) return;
+  list.splice(list.indexOf(from), 1);
+  list.splice(list.indexOf(to) + (after ? 1 : 0), 0, from);
+  favorites = list;
+  saveFavorites();
+  drawFavorites();
+}
+function drawFavorites() {
+  if (!favorites) return;   // the first draw comes before Favorites is set up; it draws itself then
+  const nav = $("nav"), now = favNow(), across = () => getComputedStyle(nav).flexDirection === "row";
+  for (const old of nav.querySelectorAll(".fav, .favhead")) old.remove();
+  const shown = favorites.filter(favValid);
+  if (shown.length) {
+    // 41.6: the pencil at the right of the title turns on moving them (Edit Favorites). It shows when pointing at the title.
+    const head = el("div", "favhead"), pen = el("button", "faved");
+    head.id = "favhead";
+    pen.type = "button";
+    pen.id = "favedit";
+    pen.innerHTML = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M13.500 3.500l3 3L7 16H4v-3zM11.500 5.500l3 3"/></svg>';
+    pen.addEventListener("click", () => setFavEditing(!favEditing));
+    pen.addEventListener("keydown", e => { if (e.key === "Escape" && favEditing) { e.preventDefault(); e.stopPropagation(); setFavEditing(false); } });
+    head.append(el("span", "", "Favorites"), pen);
+    head.firstChild.id = "favheadtext";
+    nav.append(head);
+  }
+  const clearDrop = () => nav.querySelectorAll(".dropbefore, .dropafter").forEach(x => x.classList.remove("dropbefore", "dropafter"));
+  shown.forEach((key, n) => {
+    const b = el("button", "fav" + (n ? "" : " favfirst")), [p, g] = key.includes("/") ? [key.slice(0, key.indexOf("/")), key.slice(key.indexOf("/") + 1)] : [key, null];
+    b.type = "button";
+    b.dataset.fav = key;
+    b.title = g ? p + " / " + g : p;
+    b.setAttribute("aria-describedby", "favheadtext");
+    // 41.6: a name too long to fit slides along while it's pointed at (or focused), and snaps back when left
+    const label = el("span"), text = el("span", "", favName(key));
+    label.append(text);
+    b.append(label);
+    // 43.5: in Edit Favorites, a minus at the right takes it off: the first click asks (it turns into Remove), the second does it.
+    // Clicking anywhere else, or waiting a few seconds, cancels. The keyboard still uses Delete.
+    const minus = el("span", "favminus", "\u2212");
+    minus.setAttribute("aria-hidden", "true");
+    minus.title = "Remove from Favorites";
+    b.append(minus);
+    const slide = on => {
+      const over = Math.ceil(text.getBoundingClientRect().width - label.clientWidth);
+      if (on && over > 1) {
+        label.classList.add("sliding");
+        text.style.transition = "left " + Math.max(.6, over / 40).toFixed(2) + "s linear .3s";
+        text.style.left = -over + "px";
+      } else {
+        text.style.transition = "none";
+        text.style.left = "";
+        label.classList.remove("sliding");
+      }
+    };
+    for (const type of ["mouseenter", "focus"]) b.addEventListener(type, () => slide(true));
+    for (const type of ["mouseleave", "blur"]) b.addEventListener(type, () => slide(false));
+    if (key === now) b.dataset.here = "";   // not aria-current: the menu's own page keeps that
+    if (favEditing && key === favPicked) b.classList.add("picked");
+    b.addEventListener("click", e => {
+      if (favEditing && e.target.closest(".favminus")) {   // 43.5
+        if (!b.classList.contains("confirming")) {
+          for (const f of nav.querySelectorAll(".fav.confirming")) { f.classList.remove("confirming"); f.querySelector(".favminus").textContent = "\u2212"; }
+          b.classList.add("confirming");
+          minus.textContent = "Remove";
+          minus.title = "Click again to remove it";
+          clearTimeout(drawFavorites.wait);
+          drawFavorites.wait = setTimeout(() => { b.classList.remove("confirming"); minus.textContent = "\u2212"; minus.title = "Remove from Favorites"; }, 4000);
+          return;
+        }
+        clearTimeout(drawFavorites.wait);
+        if (favPicked === key) favPicked = "";
+        toggleFavorite(key);
+        $("said").textContent = "Removed " + favName(key) + " from Favorites.";   // for screen readers
+        return;
+      }
+      if (favEditing) return pickFav(key);   // 41.6: while editing, a click picks it for the arrows instead of opening it
+      go(p, g);
+      if (e.detail === 0) focusView(true);
+    });
+    b.addEventListener("keydown", e => {
+      if (e.key === "Escape" && favEditing) { e.preventDefault(); e.stopPropagation(); return setFavEditing(false); }
+      if (e.key === "Delete") {   // takes it off Favorites
+        e.preventDefault();
+        toggleFavorite(key);   // the favorites are drawn again, so go by place: the one now there, the one before, or the menu's last page
+        const left = [...nav.querySelectorAll(".fav")];
+        (left[n] || left[n - 1] || [...nav.querySelectorAll("button[data-page]")].pop())?.focus();
+        return;
+      }
+      const step = e.altKey && !e.ctrlKey && !e.metaKey && { ArrowUp: -1, ArrowDown: 1, ArrowLeft: -1, ArrowRight: 1 }[e.key];
+      if (!step || (across() ? /Up|Down/ : /Left|Right/).test(e.key)) return;
+      e.preventDefault();
+      const other = shown[n + step];
+      if (!other) return;
+      moveFavorite(key, other, step > 0);
+      nav.querySelector(".fav[data-fav='" + CSS.escape(key) + "']")?.focus();
+    });
+    // 40.2: dragged with pointer events (the browser's own drag and drop didn't start on a button). It starts once the pointer
+    // has moved 5px, so a plain click still opens the favorite; the click that ends a drag is ignored.
+    b.addEventListener("pointerdown", e => {
+      if (e.button !== 0 || !favEditing || e.target.closest(".favminus")) return;   // 41.6: only while editing (43.5: not from the minus)
+      const x0 = e.clientX, y0 = e.clientY;
+      let target = null, after = false, others = [], mids = [], from = 0, step = 0, row = false, ownMid = 0;
+      const move = ev => {
+        if (!dragFav) {
+          if (Math.hypot(ev.clientX - x0, ev.clientY - y0) < 5) return;
+          dragFav = key;
+          b.classList.add("dragging");
+          try { b.setPointerCapture(ev.pointerId); } catch (err) { /* still works without */ }
+          // 41.4: where everything was when the drag began, so the sliding favorites don't move the drop spots
+          row = across();
+          const order = [...nav.querySelectorAll(".fav")], rects = order.map(f => f.getBoundingClientRect()), own = rects[order.indexOf(b)];
+          from = order.indexOf(b);
+          others = order.filter(f => f !== b);
+          mids = others.map(f => { const r = rects[order.indexOf(f)]; return row ? r.left + r.width / 2 : r.top + r.height / 2; });
+          const next = rects[from + 1] || rects[from - 1], gap = next ? Math.abs(row ? next.left - own.left : next.top - own.top) - (row ? own.width : own.height) : 0;
+          step = (row ? own.width : own.height) + Math.max(0, gap);
+          ownMid = row ? own.left + own.width / 2 : own.top + own.height / 2;
+          nav.classList.add("favdragging");
+        }
+        ev.preventDefault();
+        // 41.3: the favorite follows the pointer, and any spot along the list counts (the heading, a gap, past either end).
+        // 41.4: the others slide aside to show where it will land.
+        b.style.transform = row ? "translateX(" + (ev.clientX - x0) + "px)" : "translateY(" + (ev.clientY - y0) + "px)";
+        const at = ownMid + (row ? ev.clientX - x0 : ev.clientY - y0), box = nav.getBoundingClientRect(), side = row ? ev.clientY : ev.clientX;
+        const away = !others.length || side < (row ? box.top : box.left) - 60 || side > (row ? box.bottom : box.right) + 60;
+        const slot = away ? from : mids.filter(m => m < at).length;   // its new place among all of them
+        others.forEach((f, j) => {
+          const was = j < from ? j : j + 1, now = j < slot ? j : j + 1;
+          f.style.transform = now === was ? "" : (row ? "translateX(" : "translateY(") + (now - was) * step + "px)";
+        });
+        target = slot === from ? null : others[Math.min(slot, others.length - 1)].dataset.fav;
+        after = slot >= others.length;
+      };
+      const end = ev => {
+        removeEventListener("pointermove", move);
+        removeEventListener("pointerup", end);
+        removeEventListener("pointercancel", end);
+        if (!dragFav) return;
+        const dropped = ev.type === "pointerup" && target;
+        dragFav = "";
+        b.classList.remove("dragging");
+        b.style.transform = "";
+        for (const f of others) f.style.transform = "";
+        nav.classList.remove("favdragging");
+        clearDrop();
+        const eat = ce => { ce.stopPropagation(); ce.preventDefault(); };
+        addEventListener("click", eat, { capture: true, once: true });
+        setTimeout(() => removeEventListener("click", eat, true), 0);   // no click came: don't eat a later one
+        if (dropped) { if (favPicked === key) delete favArrows.dataset.placed; moveFavorite(key, target, after); nav.querySelector(".fav[data-fav='" + CSS.escape(key) + "']")?.focus({ preventScroll: true }); }
+      };
+      addEventListener("pointermove", move);
+      addEventListener("pointerup", end);
+      addEventListener("pointercancel", end);
+    });
+    for (const type of ["mouseenter", "focus"]) b.addEventListener(type, () => setHelp("Favorite: " + b.title + (favEditing
+      ? ". Drag it, or pick it and use the arrows beside it (or Alt and an arrow). Esc is done." : ". The pencil by Favorites moves them (or press Alt and an arrow). Delete takes it off.")));
+    for (const type of ["mouseleave", "blur"]) b.addEventListener(type, () => setHelp());
+    nav.append(b);
+  });
+  nav.classList.toggle("hasfavs", shown.length > 0);
+  if (!shown.length) favEditing = false;
+  showFavEditing();
+  const star = $("favbtn"), on = !!now && favorites.includes(now);
+  star.hidden = !now;
+  star.setAttribute("aria-pressed", String(on));
+  star.title = on ? "Remove from Favorites" : "Add to Favorites";
+  star.setAttribute("aria-label", star.title);
+}
+function toggleFavorite(key) {
+  favorites = favorites.includes(key) ? favorites.filter(x => x !== key) : [...favorites, key];
+  saveFavorites();
+  drawFavorites();
+}$("favbtn").addEventListener("click", () => { const now = favNow(); if (now) toggleFavorite(now); });
 $("back").addEventListener("click", goBack);
 $("full").addEventListener("click", toggleFull);
 document.querySelector("main").addEventListener("dblclick", e => { if (e.currentTarget.classList.contains("sharp") && e.target === e.currentTarget && !document.fullscreenElement) toggleFull(); });
@@ -6837,6 +7465,8 @@ $("q").addEventListener("input", () => render());
 }
 window.addEventListener("hashchange", () => {
   if (location.hash === address()) return;   // this page made the change
+  if (location.hash === "#" + WALL_ADDRESS) return $("maker").open ? undefined : openWall(true);   // 41.7: the Wallpaper Maker
+  if ($("wall").open) $("wall").close();   // Back, or another address
   const kind = editorIn(location.hash);
   if (kind && !asking) return openMaker(kind, true);
   if ($("maker").open) {   // the browser's Back button, or another address
@@ -7007,6 +7637,9 @@ function drawGear() {
   if (gearTint) root.style.setProperty("--gearcolor", gearTint);
   else root.style.removeProperty("--gearcolor");
   root.toggleAttribute("data-gearcolor", !!gearTint);   // Seventh Heaven shows it next to its own marker
+  // 41.2: Gear Center's preview is a copy of the gear, with classes for ids so nothing is named twice
+  const gearPreview = $("gearpreview");
+  if (gearPreview) gearPreview.innerHTML = $("gear").querySelector("svg").outerHTML.replace(/ id="(teeth|emblem|emblemcolors)"/g, ' class="$1"');
   // The tab's icon is the theme's marker, or the owner's own marker image, unless Site Icon is set (38.2)
   themeIcon = chosen || markOf(look.skin, true, look.tone);
   showSiteIcon();
@@ -7015,6 +7648,9 @@ function drawGear() {
   if (backdrop) document.documentElement.style.setProperty("--userbg", backdrop);
   else document.documentElement.style.removeProperty("--userbg");
   document.documentElement.toggleAttribute("data-userbg", !!backdrop);
+  // 41.0: two colors drift; a picture or one color stays still
+  document.documentElement.toggleAttribute("data-bgmove", !!backdrop && !customBgs[look.skin] && bgTwo(bgColors[look.skin]));
+  document.documentElement.style.setProperty("--bgstart", -Math.round(BG_LAYOUT[1] / 100 * 90) + "s");   // a random start, for both drifts
 }
 
 // A small picture of each theme's marker, as colors and shapes. The theme list uses all of them. Themes added since 14.7
@@ -7251,7 +7887,7 @@ function showMakers(open) {
   if (open) showAbout(false);
 }
 $("brush").addEventListener("click", () => showMakers($("brush").getAttribute("aria-expanded") !== "true"));
-for (const b of document.querySelectorAll("#makers button")) {
+for (const b of document.querySelectorAll("#makers button[data-make]")) {   // 41.5: not the Wallpaper Maker's
   b.innerHTML = LINK_ICONS[b.dataset.make];
   b.addEventListener("click", () => openMaker(b.dataset.make));
 }
@@ -7457,7 +8093,8 @@ for (const [value, name, based, [title, maker, when, ...facts]] of THEMES) {
   waysBtn.setAttribute("aria-expanded", "false");
   const accents = TONES[value].map(([, , , , accent]) => oklch(.78, .14 * Math.min(1, accent[1]), accent[0]));
   const waysDot = el("span", "sw");   // a swatch and a small arrow, so it reads as a menu, not another color
-  waysDot.style.background = "conic-gradient(" + accents.map((c, n) => c + " " + (n * 100 / accents.length) + "% " + ((n + 1) * 100 / accents.length) + "%").join(",") + ")";
+  // 39.6: a strip with a stripe for each colorway, so it looks like a set of presets and not like Custom Colors' color wheel
+  waysDot.style.background = "linear-gradient(90deg," + accents.map((c, n) => c + " " + (n * 100 / accents.length) + "% " + ((n + 1) * 100 / accents.length) + "%").join(",") + ")";
   waysBtn.append(waysDot);
   waysBtn.insertAdjacentHTML("beforeend", "<svg viewBox='0 0 10 10' aria-hidden='true'><path d='M2 3.5l3 3 3-3'/></svg>");
   waysBtn.addEventListener("click", () => openWays(waysBtn, label, value, ways, useWay));
@@ -7707,7 +8344,7 @@ function otherThemes() {
 function showGearCenter() {
   const menu = $("gearcenter");
   if (!menu.options.length) {
-    for (const [value, name] of [["", "Theme's Own"], ["custom", "Custom Image"], ["letters", "Letters"], ["none", "None"], ["marker", "Theme Marker"]]) menu.append(new Option(name, value));
+    for (const [value, name] of [["", "Current Theme"], ["custom", "Custom Image"], ["letters", "Letters"], ["none", "None"], ["marker", "Theme Marker"]]) menu.append(new Option(name, value));
     menu.append(otherThemes());
   }
   const center = gearCenters[look.skin] || "", typing = menu.value === "letters" && $("gearletters").dataset.skin === look.skin;
@@ -7806,8 +8443,7 @@ function resetThemeColors(skin, colorway) {   // colorway: a colorway of the sam
     delete vizExtra[s];
     delete markColors[s];
     delete gearColors[s];
-    if (bgColors[s]) { delete bgColors[s]; saveBgColors(); }
-  }
+    if (bgColors[s]) { delete bgColors[s]; saveBgColors(); }  }
   try {
     localStorage.setItem("win-fresh-viz-colors", JSON.stringify(vizColors));
     localStorage.setItem("win-fresh-viz-extra", JSON.stringify(vizExtra));
@@ -7834,15 +8470,19 @@ function answerTheme(go) {
 }
 // 34.4: a colorway is the theme's own colors, so only Custom Colors or a saved color is asked about. Changing colorways in the
 // same theme (colorway true) asks the same way.
-async function okToSwitch(skin, colorway) {
+async function okToSwitch(skin, colorway, saved) {   // saved: a Saved Themes slot is being used (40.7)
   const check = id => { for (const box of document.querySelectorAll("#skin input")) box.checked = box.value === id; };
   const other = skin !== look.skin;
   if (!other && !colorway) return true;
-  if (!(customChanged() || themeColorsSet(look.skin) || (other && themeColorsSet(skin)))) return true;
-  $("themeasktext").textContent = other
+  // 40.7: nothing is lost when the look in use is in a Saved Themes slot (unless the other theme has colors of its own set)
+  const kept = savedMatch() >= 0 && !(other && themeColorsSet(skin));
+  if (kept || !(customChanged() || themeColorsSet(look.skin) || (other && themeColorsSet(skin)))) return true;
+  $("themeasktext").textContent = saved
+    ? "Using a saved theme replaces the colors you have now, including Custom Colors and the animation. Save them in a slot first to keep them. Pictures you chose are kept."
+    : other
     ? "Changing themes sets all colors back to the theme's own, including Custom Colors and the animation. Pictures you chose are kept."
     : "Changing colorways sets all colors back to the colorway's own, including Custom Colors and the animation. Pictures you chose are kept.";
-  $("themego").textContent = other ? "Change Theme" : "Change Colors";
+  $("themego").textContent = saved ? "Use Saved Theme" : other ? "Change Theme" : "Change Colors";
   const from = document.activeElement;
   check(look.skin);
   if (themeAsk) return false;
@@ -8020,7 +8660,50 @@ $("widthpick").addEventListener("change", () => {
   showWidth(value);
 });
 // Page Position (37.2), Text Size and Zoom (37.1): Top, Normal and 100% are the defaults, for every theme. Each is a data- attribute on the page.
-for (const [key, pick, allowed] of [["place", "placepick", ["center", "bottom"]], ["text", "textpick", ["small", "large", "larger"]], ["zoom", "zoompick", ["80", "90", "110", "125"]]]) {
+// 42.6: a menu picked with the mouse has no glow once it closes; any key shows it again
+document.addEventListener("pointerdown", e => { if (e.target.matches?.("select")) e.target.classList.add("bymouse"); }, true);
+document.addEventListener("keydown", e => { if (e.target.matches?.("select.bymouse")) e.target.classList.remove("bymouse"); }, true);
+document.addEventListener("focusout", e => { if (e.target.matches?.("select.bymouse")) e.target.classList.remove("bymouse"); }, true);
+// 42.5: Font too (Current Theme is the default), and each choice shows in its own font in the menu.
+// 42.6: more fonts, all ones Windows already has (Aptos comes with Office, and falls back to Segoe UI). One line each:
+// the saved name, the name in the menu, and the fonts to use, in order. Keep them in alphabetical order.
+const FONTS = [
+  ["aptos", "Aptos", 'Aptos,"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif'],
+  ["arial", "Arial", 'Arial,"Helvetica Neue",Helvetica,sans-serif'],
+  ["bahnschrift", "Bahnschrift", 'Bahnschrift,"Segoe UI",system-ui,sans-serif'],
+  ["calibri", "Calibri", 'Calibri,Carlito,"Segoe UI",sans-serif'],
+  ["cambria", "Cambria", 'Cambria,Caladea,Georgia,serif'],
+  ["candara", "Candara", 'Candara,Calibri,"Segoe UI",sans-serif'],
+  ["cascadia", "Cascadia Mono", '"Cascadia Mono",Consolas,ui-monospace,monospace'],
+  ["consolas", "Consolas", 'Consolas,"Cascadia Mono",ui-monospace,monospace'],
+  ["constantia", "Constantia", 'Constantia,Georgia,serif'],
+  ["corbel", "Corbel", 'Corbel,"Segoe UI",sans-serif'],
+  ["franklin", "Franklin Gothic", '"Franklin Gothic Medium","Franklin Gothic","Arial Narrow",sans-serif'],
+  ["georgia", "Georgia", 'Georgia,Cambria,"Times New Roman",serif'],
+  ["palatino", "Palatino", '"Palatino Linotype",Palatino,"Book Antiqua",serif'],
+  ["segoe", "Segoe UI", '"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif'],
+  ["sitka", "Sitka", '"Sitka Text",Sitka,Georgia,serif'],
+  ["tahoma", "Tahoma", 'Tahoma,Verdana,sans-serif'],
+  ["trebuchet", "Trebuchet MS", '"Trebuchet MS","Segoe UI",sans-serif'],
+  ["verdana", "Verdana", 'Verdana,Tahoma,sans-serif']];
+{
+  const css = el("style");
+  css.textContent = FONTS.map(([key, , stack]) => ":root:root:root[data-font=" + key + "]{--font:" + stack + ";--titlefont:var(--font)}").join("\n");
+  document.head.append(css);
+  for (const [key, name, stack] of FONTS) { const o = new Option(name, key); o.style.fontFamily = stack; $("fontpick").append(o); }   // each shows in its own font
+}
+// 42.7: a wider font is made a little smaller, so its words take the room Segoe UI's do and nothing wraps or spills.
+// The page measures the chosen font against Segoe UI on a sample line (never larger, and at most 20% smaller).
+function fitFont() {
+  const key = document.documentElement.dataset.font, font = FONTS.find(f => f[0] === key), root = document.documentElement.style;
+  if (!font) return root.removeProperty("--fontfit");
+  const c = fitFont.c || (fitFont.c = document.createElement("canvas").getContext("2d")), sample = "Settings Directory Favorites Page Background Achievement 8:30 PM";
+  const width = stack => { c.font = "400 100px " + stack; return c.measureText(sample).width; };
+  const fit = Math.max(.8, Math.min(1, width(FONTS.find(f => f[0] === "segoe")[2]) / width(font[2])));
+  root.setProperty("--fontfit", fit.toFixed(3));
+}
+new MutationObserver(fitFont).observe(document.documentElement, { attributes: true, attributeFilter: ["data-font"] });
+for (const [key, pick, allowed] of [["font", "fontpick", FONTS.map(f => f[0])], ["place", "placepick", ["center", "bottom"]], ["text", "textpick", ["small", "large", "larger"]], ["zoom", "zoompick", ["80", "90", "110", "125"]]]) {
   const show = value => {
     if (value) document.documentElement.dataset[key] = value;
     else delete document.documentElement.dataset[key];
@@ -8084,9 +8767,12 @@ const BG_LAYOUT = [Math.random() * 360, 10 + Math.random() * 80, 10 + Math.rando
 function bgFill(value) {
   const [a, b] = (value || "").split(" ");
   if (!b || b === a) return a || "";
-  const [angle, x, y, size] = BG_LAYOUT;
-  return "radial-gradient(circle at " + x + "% " + y + "%, " + a + ", transparent " + size + "%), linear-gradient(" + angle + "deg, " + a + ", " + b + ")";
+  const [angle, , , size] = BG_LAYOUT;
+  // 41.0: the pool sits in the middle of a layer bigger than the page, and the layer drifts (bgdrift in the styles), so the
+  // first color slowly wanders over the slant. Where it starts is picked on every load (--bgstart).
+  return "radial-gradient(circle at 50% 50%, " + a + ", transparent " + Math.round(size * .6) + "%), linear-gradient(" + angle + "deg, " + a + ", " + b + ")";
 }
+const bgTwo = value => { const [a, b] = (value || "").split(" "); return !!b && b !== a; };
 const pickBgColors = () => { bgColors[look.skin] = $("bgcolor").value + " " + $("bgcolor2").value; saveBgColors(); drawGear(); };
 const saveMarkFrom = () => { try { localStorage.setItem("win-fresh-mark-from", JSON.stringify(markFrom)); } catch (e) { /* not saved */ } };
 // A theme's marker in the theme list: the owner's picture, another theme's marker, or its own. Seventh Heaven's shows the
@@ -8101,8 +8787,8 @@ function showOwnMarks() {
 function showPictureMenus() {
   const mark = $("markpick"), back = $("bgpick");
   if (!mark.options.length) {
-    for (const [value, name] of [["", "Theme's Own"], ["custom", "Custom Image"], ["letters", "Letters"]]) mark.append(new Option(name, value));
-    for (const [value, name] of [["", "Theme's Own"], ["color", "Color"], ["custom", "Custom Image"]]) back.append(new Option(name, value));
+    for (const [value, name] of [["", "Current Theme"], ["custom", "Custom Image"], ["letters", "Letters"]]) mark.append(new Option(name, value));
+    for (const [value, name] of [["", "Current Theme"], ["color", "Color"], ["custom", "Custom Image"]]) back.append(new Option(name, value));
     mark.append(otherThemes());
   }
   const typing = mark.value === "letters" && $("markletters").dataset.skin === look.skin;   // still typing the first letter
@@ -8196,6 +8882,129 @@ $("bgpick").addEventListener("change", () => {
   if (value === "color") $("bgcolor").focus();
 });
 for (const id of ["bgcolor", "bgcolor2"]) $(id).addEventListener("input", pickBgColors);
+// 41.0: 40.7's News Background setting was taken out (the owner's choice: News follows the page, with no option of its own).
+// Its saved choices are dropped.
+try { localStorage.removeItem("win-fresh-lava"); } catch (e) { /* nothing to drop */ }
+
+// 40.7: Saved Themes: four slots, each keeping a whole look: the theme, its colorway or Custom Colors, Dark or Light, and
+// that theme's saved animation, marker, gear and Page Background colors. Pictures stay with their theme, as
+// always. An empty slot saves the look in use; a full one uses its look. Save then a slot saves over it, and Clear then a slot
+// (or Delete on it) empties it. A slot is one look, so it has no colorways. Kept in win-fresh-saved-themes.
+const SAVED_KEY = "win-fresh-saved-themes";
+var savedThemes = [null, null, null, null], savedMode = "";   // savedMode: "save" or "clear", for the next slot pressed
+try {
+  const list = JSON.parse(localStorage.getItem(SAVED_KEY) || "[]");
+  if (Array.isArray(list)) savedThemes = [0, 1, 2, 3].map(n => list[n] && typeof list[n] === "object" && typeof list[n].skin === "string" ? list[n] : null);
+} catch (e) { /* none saved */ }
+const storeSaved = () => { try { localStorage.setItem(SAVED_KEY, JSON.stringify(savedThemes)); } catch (e) { /* not saved */ } };
+function lookNow() {
+  const s = look.skin;
+  return { skin: s, tone: look.tone || "", custom: look.tone === "custom" ? look.custom || "" : "", mode: look.mode || "", viz: vizColors[s] || "", extra: vizExtra[s] || null,
+    mark: markColors[s] || "", gear: gearColors[s] || "", bg: bgColors[s] || "" };
+}
+const lookKey = t => JSON.stringify([t.skin, t.tone, t.custom, t.mode, t.viz, t.extra || null, t.mark, t.gear, t.bg]);   // a slot saved with 40.7's lava still matches
+function savedMatch() {
+  if (!window.savedThemes) return -1;
+  const now = lookKey(lookNow());
+  return savedThemes.findIndex(t => t && lookKey(t) === now);
+}
+function lookName(t) {
+  const theme = themeLabels().find(l => l.querySelector("input").value === t.skin)?.querySelector(".name")?.textContent || "Theme";
+  const tone = t.tone === "custom" ? "Custom" : t.tone ? ((TONES[t.skin] || []).find(x => x[0] === t.tone) || [])[1] : "";
+  return theme + (tone ? ", " + tone : "") + (t.mode === "light" ? ", Light" : "");
+}
+function drawSaved() {
+  const box = $("savedslots"), on = savedMatch();
+  if (box.children.length !== 4) box.replaceChildren(...[0, 1, 2, 3].map(n => {
+    const b = el("button", "more plain slot");
+    b.type = "button";
+    b.append(el("span", "slotnum", String(n + 1)), el("span", "slotname"));
+    b.addEventListener("click", () => pressSlot(n));
+    b.addEventListener("keydown", e => { if (e.key === "Delete" && savedThemes[n]) { e.preventDefault(); savedMode = "clear"; pressSlot(n); } });
+    return b;
+  }));
+  [...box.children].forEach((b, n) => {
+    const t = savedThemes[n], name = t ? t.name : "Empty";
+    b.classList.toggle("empty", !t);
+    b.querySelector(".slotname").textContent = name;
+    b.setAttribute("aria-pressed", String(n === on));
+    const act = savedMode === "save" ? "Save the look in use here" : savedMode === "clear" ? (t ? "Clear it" : "") : t ? "" : "Save the look in use here";
+    b.setAttribute("aria-label", "Slot " + (n + 1) + ": " + name + (act ? ". " + act : ""));
+    b.title = t ? name + (n === on ? " (in use)" : "") : "Empty: save the look in use here";
+  });
+  $("savenow").setAttribute("aria-pressed", String(savedMode === "save"));
+  $("saveclear").setAttribute("aria-pressed", String(savedMode === "clear"));
+  $("saveclear").disabled = !savedThemes.some(Boolean) && savedMode !== "clear";
+  $("saved").classList.toggle("picking", !!savedMode);
+}
+const saySaved = text => { $("savedsay").textContent = text; };
+const focusSlot = n => $("savedslots").children[n]?.focus({ focusVisible: true });
+async function pressSlot(n) {
+  const t = savedThemes[n], mode = savedMode;
+  savedMode = "";
+  if (mode === "clear") {
+    if (t) { savedThemes[n] = null; storeSaved(); saySaved("Cleared slot " + (n + 1) + "."); }
+  } else if (mode === "save" || !t) {
+    const now = lookNow();
+    now.name = lookName(now);
+    savedThemes[n] = now;
+    storeSaved();
+    saySaved("Saved " + now.name + " in slot " + (n + 1) + ".");
+  } else if (savedMatch() !== n) {
+    if (await okToSwitch(t.skin, t.skin === look.skin, true)) { useSaved(t); saySaved("Using " + t.name + "."); }
+  }
+  drawSaved();
+  focusSlot(n);
+}
+function useSaved(t) {
+  const s = t.skin;
+  $("custom").hidden = true;
+  resetThemeColors(s, true);   // this theme's and the one in use's own colors go, then the slot's come in
+  if (t.viz) vizColors[s] = t.viz;
+  if (t.extra) vizExtra[s] = t.extra;
+  if (t.mark) markColors[s] = t.mark;
+  if (t.gear) gearColors[s] = t.gear;
+  if (t.bg) bgColors[s] = t.bg;
+  try {
+    localStorage.setItem("win-fresh-viz-colors", JSON.stringify(vizColors));
+    localStorage.setItem("win-fresh-viz-extra", JSON.stringify(vizExtra));
+  } catch (e) { /* not saved */ }
+  saveMarkColors();
+  saveBgColors();
+  if (t.custom) {   // the slot's Custom Colors, counted as unchanged so switching away doesn't ask about them
+    customStart = t.custom;
+    try { localStorage.setItem("win-fresh-custom-start", customStart); } catch (e) { /* not saved */ }
+    saveLook("custom", t.custom);
+  }
+  saveLook("mode", t.mode);
+  saveLook("skin", s);
+  saveLook("tone", t.tone);
+  for (const box of document.querySelectorAll("#skin input")) box.checked = box.value === s;
+  for (const input of $("mode").querySelectorAll("input")) input.checked = input.value === look.mode;
+  showOwnMarks();
+  showStyle();
+  showGearCenter();
+  showVizColor();
+}
+for (const [id, mode] of [["savenow", "save"], ["saveclear", "clear"]]) $(id).addEventListener("click", () => {
+  savedMode = savedMode === mode ? "" : mode;
+  saySaved(savedMode === "save" ? "Choose a slot to save the look in use." : savedMode === "clear" ? "Choose a slot to clear." : "");
+  drawSaved();
+  if (savedMode) focusSlot(mode === "save" ? Math.max(0, savedThemes.indexOf(null)) : savedThemes.findIndex(Boolean));
+});
+$("saved").addEventListener("keydown", e => {
+  if (e.key === "Escape" && savedMode) { e.preventDefault(); e.stopPropagation(); savedMode = ""; saySaved(""); drawSaved(); }
+  // Left and Right go along the slots and their two buttons
+  if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+  const all = [...$("savedslots").children, $("savenow"), $("saveclear")].filter(b => !b.disabled), i = all.indexOf(e.target);
+  if (i < 0) return;
+  e.preventDefault();
+  e.stopPropagation();
+  all[Math.max(0, Math.min(all.length - 1, i + (e.key === "ArrowRight" ? 1 : -1)))].focus({ focusVisible: true });
+});
+// Anything changed in Settings can make the look in use match a slot, or stop matching
+for (const type of ["input", "change", "click"]) $("pop").addEventListener(type, () => setTimeout(drawSaved));
+drawSaved();
 $("customreset").addEventListener("click", () => { saveLook("custom", ""); saveLook("tone", ""); $("custom").hidden = true; });
 $("customdone").addEventListener("click", () => { $("custom").hidden = true; document.querySelector("#skin input:checked")?.focus(); });
 for (const input of $("mode").querySelectorAll("input")) input.checked = input.value === look.mode;
@@ -8710,6 +9519,390 @@ function closeMaker() {
 }
 $("maker").addEventListener("close", tidyMaker);
 
+// 41.5: the Wallpaper Maker, like graindient.app. Soft blobs of color over a base, with film grain, saved as PNG or JPEG.
+// A style picks random colors of its kind; Shuffle (or clicking the picture) moves the blobs, and picks new colors when a
+// style is chosen. Changing a color by hand leaves the style. The blobs come from a seed, so the preview and the saved
+// picture match at any size. Keys: the arrows move between the controls (Up and Down change rows), S shuffles, Z (or Back)
+// goes back to the one before, B switches the base, P and J save, Delete takes off the color it's on, and Esc closes.
+// 41.7: Tone (one hue) is the default style, and the styles have short names. Five colors and 25% grain to start. The base
+// is milder and has a Depth slider, and there are Brightness, Contrast, Saturation, Scale, Softness and Vignette sliders.
+// Shapes (aspect ratios), sizes up to 8K, and Quick Save buttons for common sizes, such as a 5K square. The panel is a
+// .vizpanel, so its selected and pointed-at buttons look like Settings' in every theme. The choices are kept in
+// win-fresh-wallpaper2 (the 41.5 ones are dropped, so the new defaults show).
+const WALL_PALETTES = {   // saturation and lightness ranges (and hues, for some) for each style's random colors
+  Tone: { mono: true, s: [25, 55], l: [22, 68] },   // 42.3: the lightest stops short of near-white
+  Pop: { s: [70, 95], l: [45, 60] },
+  Soft: { s: [45, 80], l: [76, 88] },
+  Dusk: { s: [25, 55], l: [18, 36] },
+  Glow: { s: [100, 100], l: [50, 62] },
+  Sand: { h: [20, 50], s: [6, 22], l: [38, 86] },
+  Vinyl: { hues: [18, 32, 44, 168, 188, 352], s: [45, 70], l: [45, 62] },
+  Ink: { s: [12, 26], l: [10, 34] }   // 42.2: a deep tinted color, never black
+};
+const WALL_SHAPES = { Screen: null, "16:9": [16, 9], "16:10": [16, 10], "21:9": [64, 27], "32:9": [32, 9], "4:3": [4, 3], "3:2": [3, 2], "1:1": [1, 1], "9:16": [9, 16], Phone: [9, 19.5] };
+const WALL_SIZES = { Screen: 0, "1080p": 1920, "1440p": 2560, "4K": 3840, "5K": 5120, "8K": 7680 };   // the long side
+// 42.0: presets pick a shape and size together (5K Square is the default), and PNG or JPEG saves it. 42.1: just a few, then
+// an Aspect Ratio menu and a Resolution menu (each resolution shows its size for the ratio chosen), with the size beside them.
+const WALL_QUICK = [["5K Square", "1:1", "5K"], ["4K", "16:9", "4K"], ["Phone", "Phone", "4K"]];
+const WALL_SHAPE_NAMES = { Screen: "Screen Shape", "21:9": "21:9 Ultrawide", "32:9": "32:9 Super Ultrawide", Phone: "Phone (9:19.5)" };
+const WALL_SLIDERS = [   // key, name, lowest, highest, start
+  ["depth", "Depth", 0, 100, 50],   // 41.9: the base's, here so it lines up with the rest
+  ["bright", "Brightness", -50, 50, 0], ["contrast", "Contrast", -50, 50, 0], ["sat", "Saturation", -100, 100, 0],
+  ["scale", "Scale", 0, 100, 50], ["soft", "Softness", 0, 100, 50], ["vignette", "Vignette", 0, 100, 20], ["grain", "Grain", 0, 100, 25],
+  ["low", "Darkest", 0, 100, 0], ["high", "Lightest", 0, 100, 100]];   // 41.8: the output levels
+const WALL_START = { palette: "Tone", colors: [], base: "dark", depth: 50, shape: "1:1", size: "5K", seed: 1, full: false };   // 41.8: full is More Options. 42.0: 5K Square to start
+for (const [key, , , , start] of WALL_SLIDERS) WALL_START[key] = start;
+const wall = { ...WALL_START };
+try { localStorage.removeItem("win-fresh-wallpaper"); Object.assign(wall, JSON.parse(localStorage.getItem("win-fresh-wallpaper2") || "{}")); } catch (e) { /* starts fresh */ }
+if (!WALL_PALETTES[wall.palette] && wall.palette) wall.palette = "Tone";
+if (!(wall.shape in WALL_SHAPES)) wall.shape = "Screen";
+if (!(wall.size in WALL_SIZES)) wall.size = "Screen";
+const saveWall = () => { try { localStorage.setItem("win-fresh-wallpaper2", JSON.stringify(wall)); } catch (e) { /* not kept */ } };
+const wallRandom = seed => () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+const hslHex = (h, s, l) => {
+  s /= 100; l /= 100;
+  const f = n => { const k = (n + h / 30) % 12; return Math.round((l - s * Math.min(l, 1 - l) * Math.max(-1, Math.min(k - 3, 9 - k, 1))) * 255).toString(16).padStart(2, "0"); };
+  return "#" + f(0) + f(8) + f(4);
+};
+const hexHue = hex => {
+  const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255), max = Math.max(r, g, b), d = max - Math.min(r, g, b);
+  if (!d) return 0;
+  return ((max === r ? (g - b) / d + 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4) * 60) % 360;
+};
+function wallColors(name, count) {
+  const p = WALL_PALETTES[name] || WALL_PALETTES.Tone, r = Math.random, span = ([a, b]) => a + r() * (b - a), hue = r() * 360;
+  // 42.2: never black. Very dark colors stay at least 9% light and keep some of their hue, so they still fit the style.
+  return Array.from({ length: count }, (_, i) => {
+    const l = Math.max(9, p.mono ? p.l[0] + (p.l[1] - p.l[0]) * (count > 1 ? i / (count - 1) : .5) : span(p.l)), s = span(p.s);
+    return hslHex(p.mono ? hue : p.hues ? p.hues[Math.floor(r() * p.hues.length)] : p.h ? span(p.h) : (hue + i * 137.5 + span([-20, 20]) + 360) % 360,
+      l < 22 ? Math.max(s, 18) : s, l);
+  });
+}
+if (!Array.isArray(wall.colors) || wall.colors.length < 2) wall.colors = wallColors(wall.palette, 5);
+// A size in real pixels. Screen is the screen's own shape, or its size (at least 1920 on the long side).
+function wallSize(shape = wall.shape, size = wall.size) {
+  const k = devicePixelRatio || 1, a = Math.round(Math.max(screen.width, screen.height) * k), b = Math.round(Math.min(screen.width, screen.height) * k);
+  const [x, y] = WALL_SHAPES[shape] || [a, b], long = WALL_SIZES[size] || Math.max(1920, a);
+  return x >= y ? [long, Math.round(long * y / x)] : [Math.round(long * x / y), long];
+}
+// The base: a gray tinted toward the first color, as far from the middle as Depth says (not black or white).
+// 42.2: at most 41 from the middle (9% to 91%), with more tint when it's very dark, so it's never black.
+const wallBase = () => { const l = 50 + (wall.base === "light" ? 1 : -1) * wall.depth * .41; return hslHex(hexHue(wall.colors[0] || "#808080"), l < 25 ? 20 : 10, l); };
+// The colors are drawn small and blurred as they're stretched, which gives the soft, smooth blend. Then the vignette.
+function paintWall(ctx, w, h) {
+  const rand = wallRandom(wall.seed), base = wallBase(), grow = .6 + wall.scale / 100;
+  const sw = 120, sh = Math.max(24, Math.round(sw * h / w)), small = Object.assign(document.createElement("canvas"), { width: sw, height: sh }), s = small.getContext("2d");
+  s.fillStyle = base;
+  s.fillRect(0, 0, sw, sh);
+  // 42.3: back to the 42.1 blobs (one round, soft blob per color), since 42.2's stretched, odd-sized ones could leave hard
+  // edges and lone spots. The only change kept is the shuffled order, so no color always sits on top.
+  const blobs = wall.colors.map(color => [rand(), color]).sort((a, b) => a[0] - b[0]);
+  for (const [, color] of blobs) {
+    const x = (rand() * 1.2 - .1) * sw, y = (rand() * 1.2 - .1) * sh, r = (.3 + rand() * .35) * grow * Math.max(sw, sh), g = s.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, color);
+    g.addColorStop(.5, color + "b0");
+    g.addColorStop(1, color + "00");
+    s.fillStyle = g;
+    s.fillRect(0, 0, sw, sh);
+  }
+  const blur = Math.max(2, Math.round(Math.max(w, h) * (.006 + wall.soft / 100 * .03)));
+  ctx.save();
+  ctx.fillStyle = base;
+  ctx.fillRect(0, 0, w, h);
+  ctx.filter = "blur(" + blur + "px) brightness(" + (1 + wall.bright / 100) + ") contrast(" + (1 + wall.contrast / 100) + ") saturate(" + (1 + wall.sat / 100) + ")";
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(small, -blur * 2, -blur * 2, w + blur * 4, h + blur * 4);
+  ctx.restore();
+  if (wall.vignette) {
+    const g = ctx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * .2, w / 2, h / 2, Math.hypot(w, h) / 2);
+    const deep = hslHex(hexHue(wall.colors[0] || "#808080"), 30, 7);   // 42.2: a very dark shade of the style, not black
+    g.addColorStop(0, deep + "00");
+    g.addColorStop(1, deep + Math.round(wall.vignette / 100 * .85 * 255).toString(16).padStart(2, "0"));
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, w, h);
+  }
+}
+// Grain: the same small change to red, green and blue, so it's speckle and not colored noise. The preview keeps its noise,
+// so moving the slider doesn't make it flicker. 41.8: first the levels: Darkest and Lightest squeeze the picture between them,
+// so black becomes Darkest and white becomes Lightest (whichever is lower counts as Darkest).
+function grainWall(ctx, w, h, noise) {
+  const amount = wall.grain / 100 * 56, lo = Math.min(wall.low, wall.high) * 2.55, span = Math.abs(wall.high - wall.low) / 100;
+  if (!amount && !lo && span === 1) return;
+  const img = ctx.getImageData(0, 0, w, h), d = img.data;
+  for (let i = 0, p = 0; i < d.length; i += 4, p++) {
+    const n = amount ? ((noise ? noise[p] : Math.random() * 256) - 128) / 128 * amount : 0;
+    d[i] = lo + d[i] * span + n; d[i + 1] = lo + d[i + 1] * span + n; d[i + 2] = lo + d[i + 2] * span + n;
+  }
+  ctx.putImageData(img, 0, 0);
+}
+let wallField = null, wallNoise = null, wallFrame = 0;
+const wallFills = () => wall.fill ?? true;   // 42.2 (42.4: every screen fills until Fit is chosen)
+function fillWall() {
+  wall.fill = !wallFills();
+  changeWall(false);
+}
+function drawWall(colorsToo = true) {
+  const view = $("wallview"), [W, H] = wallSize(), vw = innerWidth, vh = innerHeight;
+  // 42.1: other shapes fit in the space above the panel (so a phone shows the whole picture), and refit when it folds or grows
+  const tab = $("walltab"), room = $("wall").classList.contains("folded") ? vh - 52 : vh - (tab.offsetHeight || 0), fit = Math.max(120, room - 32);
+  // 42.2: Fill (the button by Shuffle, or F) covers the whole screen with the picture; phones start that way
+  const fill = wall.shape === "Screen" || wallFills();
+  const k = fill ? Math.max(vw / W, vh / H) : Math.min((vw - 32) / W, fit / H);   // the screen's shape fills it
+  const cw = Math.round(W * k), ch = Math.round(H * k), dpr = devicePixelRatio || 1, pw = Math.round(cw * dpr), ph = Math.round(ch * dpr);
+  view.style.width = cw + "px";
+  view.style.height = ch + "px";
+  view.style.top = fill ? "50%" : Math.round(Math.max(room, ch + 32) / 2) + "px";
+  view.classList.toggle("fit", !fill);   // 42.4: fades at its edges
+  if (view.width !== pw || view.height !== ph) { view.width = pw; view.height = ph; wallNoise = null; colorsToo = true; }
+  const ctx = view.getContext("2d", { willReadFrequently: true });
+  if (colorsToo || !wallField) { paintWall(ctx, pw, ph); wallField = ctx.getImageData(0, 0, pw, ph); }
+  else ctx.putImageData(wallField, 0, 0);
+  if (!wallNoise) { wallNoise = new Uint8Array(pw * ph); for (let i = 0; i < wallNoise.length; i++) wallNoise[i] = Math.random() * 256; }
+  grainWall(ctx, pw, ph, wallNoise);
+}
+const sayWall = text => { $("wallsaid").textContent = text; };
+// Back: the colors, style and layout before each shuffle, style or color change (up to 50)
+const wallPast = [];
+function keepWall() {
+  wallPast.push(JSON.stringify({ palette: wall.palette, colors: wall.colors.slice(), seed: wall.seed }));
+  if (wallPast.length > 50) wallPast.shift();
+}
+function backWall() {
+  if (!wallPast.length) return sayWall("Nothing to go back to.");
+  Object.assign(wall, JSON.parse(wallPast.pop()));
+  sayWall("");
+  changeWall();
+}
+function wallSlider(key, name, min, max) {
+  const label = el("label", "wallset"), input = el("input"), out = el("output");
+  input.type = "range";
+  input.min = min;
+  input.max = max;
+  input.step = 1;
+  input.id = "wall" + key;
+  input.dataset.key = key;
+  input.setAttribute("aria-label", name);
+  label.append(el("span", "", name), input, out);
+  input.addEventListener("input", () => { wall[key] = +input.value; out.textContent = input.value + (["grain", "vignette", "low", "high"].includes(key) ? "%" : ""); changeWall(!["grain", "low", "high"].includes(key), false); });
+  return label;
+}
+function drawWallControls() {
+  const pressed = (box, key) => { for (const b of $(box).querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset[key] === wall[key])); };
+  pressed("wallpals", "palette");
+  pressed("wallbase", "base");
+  for (const b of $("wallquick").querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.shape === wall.shape && b.dataset.size === wall.size));   // 42.0
+  $("wallaspect").value = wall.shape;   // 42.1
+  $("wallres").value = wall.size;
+  for (const o of $("wallres").options) { const [sw, sh] = wallSize(wall.shape, o.value); o.textContent = o.value + "  (" + sw + " x " + sh + ")"; }
+ for (const input of $("wallpanel").querySelectorAll("input[type=range]")) {
+    input.value = wall[input.dataset.key];
+    input.nextElementSibling.textContent = input.value + (["grain", "vignette", "low", "high"].includes(input.dataset.key) ? "%" : "");
+  }
+  $("wall").classList.toggle("full", !!wall.full);   // 41.8: basic or full
+  $("wallmore").setAttribute("aria-expanded", String(!!wall.full));
+  $("wallmore").textContent = wall.full ? "Fewer Options" : "More Options";
+  $("wallback").disabled = !wallPast.length;
+  {   // 42.2: Fill or Fit, with the icon for what it does next
+    const b = $("wallfill"), on = wallFills(), name = on ? "Fit the Picture (F)" : "Fill the Screen (F)";
+    b.innerHTML = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="' + (on ? "M8 3v5H3M12 3v5h5M8 17v-5H3M12 17v-5h5" : "M3 8V3h5M17 8V3h-5M3 12v5h5M17 12v5h-5") + '"/></svg>';
+    b.dataset.tip = name;
+    b.setAttribute("aria-label", name);
+    b.disabled = wall.shape === "Screen";
+  }
+  const box = $("wallcolors"), had = [...box.querySelectorAll("input, button")].indexOf(document.activeElement);
+  box.replaceChildren(...wall.colors.map((color, n) => {
+    const chip = el("span", "wallchip"), input = el("input"), x = el("button", "wallx");
+    input.type = "color";
+    input.value = color;
+    input.dataset.n = n;
+    input.setAttribute("aria-label", "Color " + (n + 1) + " of " + wall.colors.length + (wall.colors.length > 2 ? ". Delete takes it off." : ""));
+    input.addEventListener("focus", () => { input.dataset.was = input.value; });
+    input.addEventListener("input", () => { wall.colors[n] = input.value; wall.palette = ""; changeWall(true, false); });
+    input.addEventListener("change", () => {
+      if (input.dataset.was && input.dataset.was !== input.value) { const now = wall.colors.slice(); wall.colors[n] = input.dataset.was; keepWall(); wall.colors = now; }
+      input.dataset.was = input.value;
+      drawWallControls();
+    });
+    x.type = "button";
+    x.tabIndex = -1;
+    x.setAttribute("aria-label", "Remove color " + (n + 1));
+    x.hidden = wall.colors.length <= 2;
+    x.addEventListener("click", () => removeWallColor(n));
+    chip.append(input, x);
+    return chip;
+  }));
+  if (wall.colors.length < 8) {
+    const add = el("button", "more plain icon");
+    add.type = "button";
+    add.id = "walladd";
+    add.innerHTML = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h12"/></svg>';
+    addTip(add);
+    add.dataset.tip = "Add a Color";
+    add.setAttribute("aria-label", "Add a Color");
+    add.addEventListener("click", () => {
+      keepWall();
+      wall.colors.push(wallColors(wall.palette, 1)[0]);
+      changeWall();
+      (wall.colors.length < 8 ? $("walladd") : [...box.querySelectorAll("input")].pop())?.focus();
+    });
+    box.append(add);
+  }
+  if (had >= 0) { const left = [...box.querySelectorAll("input, button:not(.wallx)")]; (left[Math.min(had, left.length - 1)])?.focus(); }
+}
+function changeWall(colorsToo = true, controls = true) {
+  saveWall();
+  if (controls) drawWallControls();
+  cancelAnimationFrame(wallFrame);
+  wallFrame = requestAnimationFrame(() => drawWall(colorsToo));
+}
+function removeWallColor(n) {
+  if (wall.colors.length <= 2) return sayWall("A wallpaper needs at least two colors.");
+  keepWall();
+  wall.colors.splice(n, 1);
+  changeWall();
+  const chips = $("wallcolors").querySelectorAll("input");
+  chips[Math.min(n, chips.length - 1)]?.focus();
+}
+function shuffleWall() {
+  keepWall();
+  wall.seed = Math.floor(Math.random() * 2147483647);
+  if (wall.palette) wall.colors = wallColors(wall.palette, wall.colors.length);
+  sayWall("");
+  changeWall();
+}
+function saveWallAs(png, shape = wall.shape, size = wall.size) {
+  const [w, h] = wallSize(shape, size), type = png ? "image/png" : "image/jpeg", kind = png ? "PNG" : "JPEG";
+  sayWall("Making the " + w + " x " + h + " " + kind + "...");
+  setTimeout(() => {   // lets the line above show first, since a big picture takes a moment
+    const c = Object.assign(document.createElement("canvas"), { width: w, height: h }), ctx = c.getContext("2d", { willReadFrequently: true });
+    paintWall(ctx, w, h);
+    grainWall(ctx, w, h);
+    c.toBlob(blob => {
+      if (!blob) return sayWall("The " + kind + " couldn't be made at this size.");
+      const a = el("a"), url = URL.createObjectURL(blob);
+      a.href = url;
+      a.download = "OS-Fresh Wallpaper " + w + "x" + h + (png ? ".png" : ".jpg");
+      $("wall").append(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 10000);
+      sayWall("Saved a " + w + " x " + h + " " + kind + ".");
+    }, type, .93);
+  }, 40);
+}
+function foldWall(fold) {
+  $("wall").classList.toggle("folded", fold);
+  $("walltoggle").setAttribute("aria-expanded", String(!fold));
+  $("wallpanel").inert = fold;
+  if ($("wall").open) setTimeout(() => drawWall(false), 260);   // 42.1: after the fold's slide, the picture refits
+}
+function openWall(fromAddress = false) {
+  openSettings(false);
+  sayWall("");
+  foldWall(false);
+  $("wall").showModal();
+  if (!fromAddress) setAddress();   // 41.7: #ezwp, so it can be bookmarked and Back closes it
+  drawWallControls();
+  drawWall(true);
+  ($("wallpals").querySelector("[aria-pressed=true]") || $("wallshuffle")).focus();
+}
+const wallButton = (text, key, value, then) => {
+  const b = el("button", "more plain", text);
+  b.type = "button";
+  b.dataset[key] = value;
+  b.addEventListener("click", then || (() => { wall[key] = value; changeWall(); }));
+  return b;
+};
+$("wallpals").append(...Object.keys(WALL_PALETTES).map(name => wallButton(name, "palette", name, () => {
+  keepWall();
+  wall.palette = name;
+  wall.colors = wallColors(name, wall.colors.length);
+  changeWall();
+})));
+for (const [value, icon, name] of [["dark", "Dark", "Dark Base (B)"], ["light", "Light", "Light Base (B)"]]) {
+  const b = wallButton("", "base", value);
+  b.classList.add("icon");
+  setIcon(b, icon, name);
+  $("wallbase").append(b);
+}
+$("walladjust").append(...WALL_SLIDERS.map(([key, name, min, max]) => wallSlider(key, name, min, max)), wallButton("Reset", "reset", "", () => {
+  for (const [key, , , , start] of WALL_SLIDERS) wall[key] = start;
+  wall.depth = WALL_START.depth;
+  changeWall();
+}));
+{
+  const picks = el("span", "wallpicks"), aspect = el("select", "picmenu"), res = el("select", "picmenu");
+  aspect.id = "wallaspect";
+  res.id = "wallres";
+  aspect.setAttribute("aria-label", "Aspect Ratio");
+  res.setAttribute("aria-label", "Resolution");
+  aspect.title = "Aspect Ratio";
+  res.title = "Resolution";
+  for (const name of Object.keys(WALL_SHAPES)) aspect.append(new Option(WALL_SHAPE_NAMES[name] || name, name));
+  for (const name of Object.keys(WALL_SIZES)) res.append(new Option(name, name));
+  aspect.addEventListener("change", () => { wall.shape = aspect.value; changeWall(); });
+  res.addEventListener("change", () => { wall.size = res.value; changeWall(); });
+  picks.append(aspect, res);
+  $("wallquick").append(...WALL_QUICK.map(([name, shape, size]) => {
+    const [w, h] = wallSize(shape, size), b = wallButton(name, "quick", name, () => { wall.shape = shape; wall.size = size; changeWall(); });
+    b.dataset.shape = shape;
+    b.dataset.size = size;
+    b.title = w + " x " + h;
+    return b;
+  }), picks);
+}
+setIcon($("wallback"), "Undo", "Back (Z)");
+setIcon($("wallshuffle"), "Shuffle", "Shuffle (S, or click the picture)");
+for (const [id, name, tip] of [["wallpng", "PNG", "Save as PNG (P)"], ["walljpg", "JPEG", "Save as JPEG (J)"]]) {
+  setIcon($(id), "Download", tip);
+  $(id).append(el("span", "", name));
+}
+$("wallopen").innerHTML = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="' + MAKER_ICONS.Choose + '"/></svg>';
+$("wallopen").addEventListener("click", () => openWall());
+$("wallview").addEventListener("click", shuffleWall);
+$("wallback").addEventListener("click", backWall);
+$("wallmore").addEventListener("click", () => { wall.full = !wall.full; changeWall(false); });   // 41.8 (42.1: and refits the picture)
+$("wallshuffle").addEventListener("click", shuffleWall);
+addTip($("wallfill"));
+$("wallfill").addEventListener("click", fillWall);
+$("wallpng").addEventListener("click", () => saveWallAs(true));
+$("walljpg").addEventListener("click", () => saveWallAs(false));
+$("wallclose").addEventListener("click", () => $("wall").close());
+$("walltoggle").addEventListener("click", () => foldWall(!$("wall").classList.contains("folded")));
+$("wall").addEventListener("close", () => {
+  hideTip();
+  settings.append($("tip"));
+  wallField = wallNoise = null;
+  $("wallview").width = $("wallview").height = 0;   // lets the memory go
+  if (location.hash === "#" + WALL_ADDRESS) swapAddress();   // back to the page's own address
+  $("gear").focus();
+});
+addEventListener("resize", () => { if ($("wall").open) changeWall(true, false); });
+$("wall").addEventListener("keydown", e => {
+  if (e.ctrlKey || e.altKey || e.metaKey) return;
+  const at = document.activeElement, key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+  if (at?.type === "color" && (key === "Delete" || key === "Backspace")) { e.preventDefault(); return removeWallColor(+at.dataset.n); }
+  if (at?.type === "color" && key === "Enter") { e.preventDefault(); try { at.showPicker(); } catch (err) { at.click(); } return; }
+  const keys = { s: shuffleWall, z: backWall, b: () => { wall.base = wall.base === "dark" ? "light" : "dark"; changeWall(); }, p: () => saveWallAs(true), j: () => saveWallAs(false), f: () => { if (wall.shape !== "Screen") fillWall(); } };
+  if (!e.shiftKey && keys[key]) { e.preventDefault(); return keys[key](); }
+  // The arrows: Left and Right along a row (a slider keeps them for itself), Up and Down to the nearest control in the next row.
+  const rows = [...$("wall").querySelectorAll(".wallbar, .wallbtns")].map(r => [...r.querySelectorAll("button:not(.wallx), input, select")].filter(n => !n.closest("[inert]") && !n.disabled && n.getClientRects().length)).filter(r => r.length);   // 41.8: not hidden rows
+  const ri = rows.findIndex(r => r.includes(at));
+  if (ri < 0) return;
+  const row = rows[ri], ci = row.indexOf(at);
+  if ((key === "ArrowLeft" || key === "ArrowRight") && at.type !== "range") {
+    e.preventDefault();
+    return row[ci + (key === "ArrowRight" ? 1 : -1)]?.focus();
+  }
+  if (key === "ArrowUp" || key === "ArrowDown") {
+    e.preventDefault();
+    const to = rows[ri + (key === "ArrowDown" ? 1 : -1)];
+    if (!to) return;
+    const mid = n => { const r = n.getBoundingClientRect(); return r.left + r.width / 2; }, x = mid(at);
+    to.reduce((best, n) => Math.abs(mid(n) - x) < Math.abs(mid(best) - x) ? n : best).focus();
+  }
+});
+
 // Ask something in a small window on top. Each choice has its answer and its button's text. Esc answers "stay".
 let asking = null;   // what to do with the answer
 function askMaker(text, choices) {
@@ -9127,6 +10320,7 @@ function settingsKeys(e, at) {
   if (at === $("themefind") && step === 1) return themes[0] ? themes[0].focus() : $("thememore").focus();
   const sliders = [...[$("tonepick")].filter(b => b.offsetParent), ...($("custom").hidden ? [] : $("custom").querySelectorAll("input, button")), ...[$("markletters"), $("markpick"), $("gearletters"), $("gearcenter")].filter(b => !b.disabled && b.offsetParent)];
   const stops = [...before, ...find, themes.find(x => x.checked) || themes[0], ...sliders, $("thememore"), ...($("themeshuffle").hidden ? [] : [$("themeshuffle")]),
+    ...$("savedslots").children, ...[$("savenow"), $("saveclear")].filter(b => !b.disabled),   // 40.7: Saved Themes
     $("about"),
     ...($("brush").getAttribute("aria-expanded") === "true" ? document.querySelectorAll("#makers button") : []), $("brush")].filter(Boolean);
   const spot = i >= 0 ? before.length + find.length : stops.indexOf(at);
@@ -9145,6 +10339,14 @@ function infoKeys(e, at) {
   }
   const stops = [...box.querySelectorAll("a, .more, .copycode, pre, .finder input"), ...box.querySelectorAll(".close")].filter(x => x.offsetParent);
   const i = stops.indexOf(at), last = stops.length - 1;
+  // 40.5: Down past the last link (the close button doesn't count) closes the details and goes on to the next item
+  if (e.key === "ArrowDown" && (at.matches(".close") || i === last || stops[i + 1]?.matches(".close"))) {
+    e.preventDefault();
+    const pick = opener?.closest(".row")?.querySelector(".pick");
+    dismissInfo();
+    const cells = [...document.querySelectorAll(STOPS)];
+    return (cells[cells.indexOf(pick) + 1] || pick)?.focus();
+  }
   // Up from the driver finder's matches goes back to its box instead.
   if (e.key === "ArrowUp" && !at.matches(".finder .found")) { e.preventDefault(); return dismissInfo(); }
   const next = { ArrowDown: i === last ? 0 : i + 1, ArrowRight: i === last ? 0 : i + 1, ArrowLeft: i <= 0 ? last : i - 1, ArrowUp: i - 1, Home: 0, End: last }[e.key];
@@ -9163,6 +10365,7 @@ document.addEventListener("keydown", e => {
     else leaveMaker();
     return;
   }
+  if ($("wall").open) return;   // 41.5: the Wallpaper Maker has its own keys
   if (e.ctrlKey || e.altKey || e.metaKey) return;
   if (document.fullscreenElement) {   // the page is hidden, so only leave full screen or use the animation's options
     wakeViz();
@@ -9193,12 +10396,20 @@ document.addEventListener("keydown", e => {
   const into = e.key === "ArrowDown" || (e.key === "Tab" && !e.shiftKey);
   if (into && at === gear && !$("pop").hidden) return take(popStart());
   if (opener && ((into && at === opener) || (e.key === "ArrowDown" && at === document.body))) return take($("info").querySelector("a"));
+  // 40.6: nothing has the keyboard yet (a new page load, or a click on empty space): the first arrow, Tab, Enter or Space goes
+  // to the OK of a card that's up (the welcome, the widgets notice, News' first-time card), else to the item already chosen
+  // (such as one the address opened), else to this page's place in the menu on the left (Home, on a new start).
+  if ((!at || at === document.body) && !e.shiftKey && ["ArrowDown", "ArrowUp", "ArrowLeft", "ArrowRight", "Tab", "Enter", " "].includes(e.key))
+    return take(document.querySelector(".dashrisk:not(.leaving) .main, main.panel > .rempty .main") || document.querySelector(".row.on .pick") || pageTab());
+  // 40.5: Down from the open item's name or its copy button goes into the details too, not past them
+  if (opener && e.key === "ArrowDown" && !$("info").hidden && opener.closest(".row")?.contains(at)) return take($("info").querySelector("a, .more, .copycode, pre, .finder input"));
 
   const cells = [...document.querySelectorAll(STOPS)];
-  const tabs = [...$("nav").children];
+  const tabs = [...$("nav").querySelectorAll("button")];   // not the Favorites title (40.1)
   const activeTab = tabs.find(t => t.dataset.page === menuPage(page));
   const current = () => document.querySelector(".row.on .pick") || document.querySelector(FIRST) || document.querySelector("#nav [aria-current]");
-  const above = back.hidden ? q : back;   // what's above the list
+  const fav = $("favbtn"), favOn = !fav.hidden;   // 39.4: the star in the title bar
+  const above = favOn ? fav : back.hidden ? q : back;   // what's above the list
 
   if (at === q) {
     const start = q.selectionStart === 0 && q.selectionEnd === 0, end = q.selectionStart === q.value.length;
@@ -9211,13 +10422,15 @@ document.addEventListener("keydown", e => {
   // The arrow keys also reach the title, the gear and the Back button.
   const moves = at === home ? { ArrowRight: q, ArrowDown: activeTab }
     : at === gear ? { ArrowLeft: q, ArrowDown: back.hidden ? cells[0] || activeTab : back }
-    : at === back ? { ArrowUp: q, ArrowDown: cells[0], ArrowRight: cells[0], ArrowLeft: activeTab } : null;
+    : at === back ? { ArrowUp: q, ArrowDown: cells[0], ArrowRight: favOn ? fav : cells[0], ArrowLeft: activeTab }
+    : at === fav ? { ArrowUp: q, ArrowDown: cells[0], ArrowRight: cells[0], ArrowLeft: back.hidden ? activeTab : back } : null;
   if (moves && e.key.startsWith("Arrow")) return take(moves[e.key]);
 
   const row = at.closest ? at.closest(".row") : null;
   const acts = row ? [...row.querySelectorAll(".acts > *")] : [];   // the selected row's arrow
-  const onButton = acts.includes(at);
   const pick = row ? row.querySelector(".pick") : null;
+  const nameCopy = pick?.querySelector(".namecopy");   // 39.2: between the name and the arrow for Left and Right
+  const onButton = acts.includes(at) || (!!nameCopy && at === nameCopy);
   const inTabs = tabs.includes(at);
   const inSubmenu = (group || INSIDE[page]) && !searching();
   const key = e.key.toLowerCase();
@@ -9247,17 +10460,22 @@ document.addEventListener("keydown", e => {
     return take(inTabs ? tabs.find(t => t.dataset.page === page) : current());
   }
   if (e.key === "ArrowLeft") {
-    if (onButton) return take(acts[acts.indexOf(at) - 1] || pick);
+    if (at === nameCopy) return take(pick);
+    if (onButton) return take(acts[acts.indexOf(at) - 1] || (nameCopy && keyNameCopy(nameCopy)) || pick);
     if (inSubmenu && !inTabs) { e.preventDefault(); return goBack(); }
     return take(activeTab || tabs[0]);
   }
   if (e.key === "ArrowRight") {
     if (inTabs) {   // open that page, unless it's already open
       e.preventDefault();
+      if (at.dataset.fav) return at.click();   // a favorite (39.4)
+      if (at.id === "favedit") return;   // 41.6: the Edit Favorites pencil isn't a page
       if (at.dataset.page !== menuPage(page) || searching()) go(at.dataset.page);
       return current().focus();
     }
     if (at.matches(".sub, .jump")) { e.preventDefault(); return at.click(); }
+    if (at === pick && nameCopy && acts.length) return take(keyNameCopy(nameCopy));   // 39.2: the name's copy button first, then the arrow
+    if (at === nameCopy) return take(acts[0]);
     return take(row ? acts[acts.indexOf(at) + 1] : current());
   }
   if (["ArrowDown", "ArrowUp", "Home", "End"].includes(e.key)) {
@@ -9386,7 +10604,8 @@ setInterval(showGreeting, 60000);
 
 // ---------- the tiles ----------
 function starterTiles() {
-  return ["clock", "weather", "calendar", "notes", "news", "bookmarks"].map(type => ({ id: newId(), type, name: TILE_TYPES.find(x => x[0] === type)[1] }));
+  // 43.0: the three with a privacy note (Calendar, Notes, Bookmarks) start at the bottom, under Weather, Clock (in the middle) and News
+  return ["weather", "clock", "news", "calendar", "notes", "bookmarks"].map(type => ({ id: newId(), type, name: TILE_TYPES.find(x => x[0] === type)[1] }));
 }
 function makeDash() {
   dash = el("div");
@@ -9536,7 +10755,12 @@ function showTips() {
     box.classList.add("leaving");
     viz.classList.add("unblur");
     viz.classList.remove("risking");
-    setTimeout(() => { box.remove(); setTimeout(() => viz.classList.remove("unblur"), 300); }, 180);
+    setTimeout(() => {
+      const had = box.contains(document.activeElement);
+      box.remove();
+      if (had || document.activeElement === document.body) pageTab()?.focus();   // 40.6: the keyboard goes on to Home in the menu
+      setTimeout(() => viz.classList.remove("unblur"), 300);
+    }, 180);
   });
   box.addEventListener("keydown", e => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); ok.click(); } });
   row.append(ok);
@@ -10099,18 +11323,92 @@ function allZones() {
   try { ids = ZONES.length ? ZONES : Intl.supportedValuesOf("timeZone"); } catch (e) { ids = ["America/New_York", "America/Chicago", "America/Denver", "America/Los_Angeles", "Europe/London", "Europe/Paris", "Europe/Berlin", "Asia/Tokyo", "Asia/Shanghai", "Asia/Kolkata", "Australia/Sydney", "UTC"]; }
   return zoneList = ids.map(id => [id, zoneName(id) + (id.includes("/") ? " (" + id.split("/")[0].replace(/_/g, " ") + ")" : "")]).sort((a, b) => byName(a[1], b[1]));
 }
+// 40.4: how far a zone is from this PC's time, such as "+5h", "-3h" or "+5:30h", or "Same" when it matches
+function zoneGap(zone) {
+  try {
+    const now = new Date(), at = tz => {
+      const p = Object.fromEntries(new Intl.DateTimeFormat("en-US", { timeZone: tz, hourCycle: "h23", year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric" }).formatToParts(now).map(x => [x.type, +x.value]));
+      return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute);
+    };
+    const mins = Math.round((at(zone) - at(undefined)) / 60000);
+    if (!mins) return "Same";
+    const a = Math.abs(mins);
+    return (mins > 0 ? "+" : "-") + Math.floor(a / 60) + (a % 60 ? ":" + String(a % 60).padStart(2, "0") : "") + "h";
+  } catch (e) { return ""; }
+}
 function fillZone(box) {
   const now = new Date(), zone = box.dataset.zone, h24 = box.dataset.h24;
   let text = "Unknown";
   try {
     const time = clockFormat("z" + zone + h24, { timeZone: zone, hour: "numeric", minute: "2-digit", ...(h24 ? { hourCycle: "h23" } : {}) }).format(now);
     const day = clockFormat("zd" + zone, { timeZone: zone, weekday: "short" }).format(now), here = clockFormat("zdhere", { weekday: "short" }).format(now);
-    text = time + (day === here ? "" : ", " + day);   // the day too when it isn't today here
+    text = time;   // 43.3: shorter by default: the day (when it isn't today here) is in the tooltip, since +5h already says it
+    box.title = day === here ? "" : time + ", " + day;
   } catch (e) { /* a zone this browser doesn't know */ }
   if (box.textContent !== text) box.textContent = text;
 }
+// 43.1: analog faces, drawn once as an SVG (-50 to 50) whose hands turn each second. Classic is an 80s/90s office clock (all
+// twelve numbers, minute ticks and a thin red second hand), Dots has a dot for each hour and a short line for each minute,
+// and Art is just a ring, two plain hands and a small dot that circles the edge for the seconds.
+const CLOCK_FACES = [["", "Digital"], ["classic", "Classic"], ["dots", "Dots"], ["art", "Art"]];
+function clockFace(face) {
+  const at = (n, of, r) => [Math.sin(n / of * 2 * Math.PI) * r, -Math.cos(n / of * 2 * Math.PI) * r].map(v => v.toFixed(2));
+  let marks = "", hands = "";
+  for (let n = 0; n < 60; n++) {
+    const hour = n % 5 === 0;
+    if (face === "classic") { const [x1, y1] = at(n, 60, hour ? 39 : 42), [x2, y2] = at(n, 60, 45); marks += '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" stroke-width="' + (hour ? 2.2 : .9) + '"/>'; }
+    if (face === "dots") {
+      if (hour) { const [x, y] = at(n, 60, 41); marks += '<circle class="cdot" cx="' + x + '" cy="' + y + '" r="' + (n % 15 === 0 ? 3 : 2.1) + '"/>'; }
+      else { const [x1, y1] = at(n, 60, 40), [x2, y2] = at(n, 60, 44); marks += '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" stroke-width=".7"/>'; }
+    }
+  }
+  if (face === "classic") for (let h = 1; h <= 12; h++) { const [x, y] = at(h, 12, 31); marks += '<text x="' + x + '" y="' + y + '">' + h + "</text>"; }
+  if (face === "art") {
+    marks = '<circle r="46" fill="none" stroke-width="1"/>';
+    hands = '<line class="ch" y1="0" y2="-22" stroke-width="5"/><line class="cm" y1="0" y2="-38" stroke-width="1.6"/><g class="cs"><circle class="cart" cy="-46" r="2.6"/></g>';
+  } else {
+    hands = '<line class="ch" y1="5" y2="-23" stroke-width="' + (face === "classic" ? 4.2 : 3) + '"/><line class="cm" y1="6" y2="-36" stroke-width="' + (face === "classic" ? 2.8 : 2) + '"/>' +
+      '<g class="cs"><line class="cred" y1="10" y2="-40" stroke-width="' + (face === "classic" ? 1 : .8) + '"/></g><circle class="ccap" r="' + (face === "classic" ? 2.6 : 2) + '"/>';
+  }
+  const ring = face === "classic" ? '<circle class="cface" r="48"/>' : face === "dots" ? '<circle class="cface" r="48" stroke="none"/>' : "";
+  // 43.4: a little sun (AM) or moon (PM) on the dial, under the middle; fillClock shows the right one
+  let rays = "";
+  for (let n = 0; n < 8; n++) { const [x1, y1] = at(n, 8, 3.6), [x2, y2] = at(n, 8, 5.2); rays += "M" + x1 + " " + y1 + "L" + x2 + " " + y2; }
+  const sky = '<g class="csky" transform="translate(0 19)"><g class="csun"><circle r="2.2"/><path d="' + rays + '"/></g><path class="cmoon" d="M1.6 -4.2A4.4 4.4 0 1 0 4.4 1.8A3.4 3.4 0 1 1 1.6 -4.2Z"/></g>';
+  return '<svg class="analog ' + face + '" viewBox="-50 -50 100 100" aria-hidden="true">' + ring + '<g class="cmarks">' + marks + "</g>" + sky + hands + "</svg>";
+}
 function fillClock(box) {
   const now = new Date(), options = { hour: "numeric", minute: "2-digit" };
+  if (box.dataset.face) {   // 43.1: an analog face, with the time and date for screen readers and the date under it
+    if (box.dataset.built !== box.dataset.face) {
+      box.dataset.built = box.dataset.face;
+      box.dataset.shown = "";
+      box.innerHTML = clockFace(box.dataset.face);   // 43.2: no date line, so the face is alone
+    }
+    let hh = now.getHours(), mm = now.getMinutes();
+    const zone = box.dataset.zone;
+    if (zone) try {   // 43.2: a smaller face for another time zone
+      const p = Object.fromEntries(clockFormat("zp" + zone, { timeZone: zone, hourCycle: "h23", hour: "numeric", minute: "numeric" }).formatToParts(now).map(x => [x.type, +x.value]));
+      hh = p.hour; mm = p.minute;
+    } catch (e) { /* a zone this browser doesn't know: this PC's time */ }
+    const s = now.getSeconds(), m = mm + s / 60, h = hh % 12 + m / 60;
+    box.querySelector(".csky")?.setAttribute("data-pm", hh >= 12 ? "1" : "");   // 43.4: the sun before noon, the moon after
+    for (const [part, turn] of [["ch", h * 30], ["cm", m * 6], ["cs", s * 6]]) {
+      const hand = box.querySelector("." + part);
+      if (!hand) continue;
+      hand.style.transition = !hand.dataset.turn || turn < +hand.dataset.turn ? "none" : "";   // drawn in place at first, and back at 12 it jumps instead of spinning backward
+      hand.dataset.turn = turn;
+      hand.style.transform = "rotate(" + turn.toFixed(2) + "deg)";
+    }
+    let time = "", date = "";
+    try {
+      time = clockFormat("t" + box.dataset.h24 + (zone || ""), { hour: "numeric", minute: "2-digit", ...(zone ? { timeZone: zone } : {}), ...(box.dataset.h24 ? { hourCycle: "h23" } : {}) }).format(now);
+      date = clockFormat("d" + (zone || ""), { weekday: "long", month: "long", day: "numeric", ...(zone ? { timeZone: zone } : {}) }).format(now);
+    } catch (e) { /* as above */ }
+    if (box.dataset.shown !== time + date) { box.dataset.shown = time + date; box.setAttribute("aria-label", (zone ? zoneName(zone) + ": " : "") + time + ", " + date); box.title = time; }
+    return;
+  }
+  box.dataset.built = "";
   if (box.dataset.secs) options.second = "2-digit";
   if (box.dataset.h24) options.hourCycle = "h23";
   const time = clockFormat("t" + box.dataset.secs + box.dataset.h24, options).format(now), date = clockFormat("d", { weekday: "long", month: "long", day: "numeric" }).format(now);
@@ -10444,7 +11742,7 @@ function drawNotes(body, tile, editing, menu) {
 // browser only lets a page play sound after it has been clicked or typed in once, so the first click or key starts it.
 // A tab in the background checks less often, so a ring can be up to a minute late there. One missed by more than 30 minutes
 // (the page was closed, or the PC asleep) is skipped instead of ringing late.
-const ALARM_TONES = [["bells", "Bells"], ["chime", "Chime"], ["pulse", "Pulse"], ["rise", "Rise"]];
+const ALARM_TONES = [["beep", "Beep"], ["bells", "Bells"], ["birds", "Birds"], ["chime", "Chime"], ["harp", "Harp"], ["marimba", "Marimba"], ["pulse", "Pulse"], ["retro", "Retro"], ["rise", "Rise"]];   // 43.3: Beep, Birds, Harp, Marimba and Retro
 let toneCtx = null, ringing = null, alarmOpen = "";
 function startTones() {
   try {
@@ -10460,10 +11758,11 @@ function playTone(kind, loud = 1) {
   const now = toneCtx.currentTime + .05, out = toneCtx.createGain();
   out.gain.value = .16 * loud;
   out.connect(toneCtx.destination);
-  const note = (freq, at, len, wave = "sine") => {
+  const note = (freq, at, len, wave = "sine", to = 0) => {   // 43.3: to slides the pitch (for Birds)
     const o = toneCtx.createOscillator(), g = toneCtx.createGain();
     o.type = wave;
-    o.frequency.value = freq;
+    o.frequency.setValueAtTime(freq, now + at);
+    if (to) o.frequency.exponentialRampToValueAtTime(to, now + at + len * .6);
     g.gain.setValueAtTime(0, now + at);
     g.gain.linearRampToValueAtTime(1, now + at + .02);
     g.gain.exponentialRampToValueAtTime(.001, now + at + len);
@@ -10475,7 +11774,14 @@ function playTone(kind, loud = 1) {
     bells: () => { note(784, 0, 1.6); note(1568, 0, .7); note(659, .5, 1.6); note(1318, .5, .7); },
     chime: () => { note(659, 0, .9); note(523, .45, 1.3); },
     pulse: () => { for (let i = 0; i < 3; i++) note(660, i * .22, .16, "triangle"); },
-    rise: () => [523, 659, 784, 1047].forEach((freq, i) => note(freq, i * .16, .55))
+    rise: () => [523, 659, 784, 1047].forEach((freq, i) => note(freq, i * .16, .55)),
+    // 43.3: an old digital alarm clock's four quick beeps, a few chirps, a harp's rolled chord, two marimba notes, and a
+    // little 8-bit tune. The square waves are quieter, since they sound louder.
+    beep: () => { out.gain.value = .07 * loud; for (let i = 0; i < 4; i++) note(1046, i * .14, .09, "square"); },
+    birds: () => [[2600, 3400, 0], [2900, 3800, .16], [3100, 2500, .5], [2700, 3600, .66]].forEach(([from, to, at]) => note(from, at, .12, "sine", to)),
+    harp: () => [392, 494, 587, 784, 988].forEach((freq, i) => note(freq, i * .07, 1.4, "triangle")),
+    marimba: () => { note(784, 0, .35, "triangle"); note(1568, 0, .12); note(988, .22, .45, "triangle"); note(1976, .22, .12); },
+    retro: () => { out.gain.value = .06 * loud; [659, 784, 1319, 1047, 1175, 1568].forEach((freq, i) => note(freq, i * .1, .1, "square")); }
   }[kind] || (() => {}))();
 }
 // A tone menu, with a button that plays it once
@@ -10643,7 +11949,32 @@ function drawClock(body, tile, editing) {
     const box = el("div", "wclock");
     box.dataset.h24 = tile.h24 ? "1" : "";
     box.dataset.secs = tile.secs ? "1" : "";
-    body.append(box);
+    box.dataset.face = CLOCK_FACES.some(([key]) => key && key === tile.face) ? tile.face : "";   // 43.1
+    if (box.dataset.face) box.setAttribute("role", "img");
+    box.dataset.sky = tile.sky ? "1" : "";   // 43.4: Sun and Moon (off to start)
+    const zoneList = Array.isArray(tile.zones) ? tile.zones : [];
+    // 43.2: an analog face stands alone (no date line under it). With other time zones, each is a smaller face of its own,
+    // side by side with this PC's, each named underneath. Editing still lists them, with their settings.
+    if (box.dataset.face && zoneList.length && !editing) {
+      const set = el("div", "clockset"), cell = (clock, name, gap) => {
+        const c = el("div", "clockcell"), label = el("span", "cname", name);
+        if (gap) label.append(el("span", "zgap", " " + gap));
+        c.append(clock, label);
+        return c;
+      };
+      set.append(cell(box, "Here"));
+      for (const z of zoneList) {
+        const other = el("div", "wclock");
+        other.dataset.face = box.dataset.face;
+        other.dataset.h24 = z.h24 ? "1" : "";
+        other.dataset.zone = z.zone;
+        other.dataset.sky = box.dataset.sky;
+        other.setAttribute("role", "img");
+        set.append(cell(other, zoneName(z.zone), zoneGap(z.zone)));
+        fillClock(other);
+      }
+      body.append(set);
+    } else body.append(box);
     fillClock(box);
     const next = home.alarms.filter(a => a.on && a.next).sort((a, b) => a.next - b.next)[0];
     if (next) {
@@ -10654,14 +11985,14 @@ function drawClock(body, tile, editing) {
     }
     // Other time zones (35.1): each is a line under the clock with its own 24-hour setting. Edit adds and removes them.
     const zones = Array.isArray(tile.zones) ? tile.zones : [], focusKey = key => dash.querySelector(".dashgrid > [data-id='" + tile.id + "'] [data-key=" + key + "]")?.focus();
-    if (zones.length) {
+    if (zones.length && !(box.dataset.face && !editing)) {   // 43.2: analog faces show them as faces instead
       const list = el("ul", "zonelist");
       zones.forEach((z, n) => {
         const li = el("li"), time = el("span", "wzone");
         time.dataset.zone = z.zone;
         time.dataset.h24 = z.h24 ? "1" : "";
         fillZone(time);
-        li.append(el("span", "zname", zoneName(z.zone)), time);
+        li.append(el("span", "zname", zoneName(z.zone)), el("span", "zgap", zoneGap(z.zone)), time);   // 40.4: how far ahead or behind
         if (editing) {
           const check = el("label", "check"), box = el("input");
           box.type = "checkbox";
@@ -10678,22 +12009,69 @@ function drawClock(body, tile, editing) {
       body.append(list);
     }
     if (editing) {
-      body.append(tileCheck(tile, "h24", "24-Hour Time"), tileCheck(tile, "secs", "Show Seconds"));
-      const row = el("div", "zoneadd"), pick = el("select"), add = el("button", "more plain", "Add");
+      // 43.1: Face: Digital or one of the analog faces (they always show a second hand, so Show Seconds is for Digital)
+      const faceRow = el("label", "check clockfacerow"), face = el("select", "picmenu");
+      for (const [key, name] of CLOCK_FACES) face.append(new Option(name, key));
+      face.value = tile.face || "";
+      face.dataset.key = "face";
+      face.addEventListener("change", () => { if (face.value) tile.face = face.value; else delete tile.face; saveHome(); drawTiles(); focusKey("face"); });
+      faceRow.append(el("span", "", "Face"), face);
+      body.append(faceRow, tileCheck(tile, "h24", "24-Hour Time"));
+      if (!tile.face) body.append(tileCheck(tile, "secs", "Show Seconds"));
+      else body.append(tileCheck(tile, "sky", "Sun and Moon"));   // 43.4: a little sun before noon and moon after, on the dial
+      // 40.4: type a city or region instead of scrolling a list of 400 zones. Up to five matches show as buttons with how far
+      // ahead or behind they are; Enter adds the first, Down goes to the matches, and Escape clears the box.
+      const row = el("div", "zoneadd"), pick = el("input"), found = el("div", "zonefound");
+      pick.type = "search";
       pick.dataset.key = "zonepick";
-      pick.setAttribute("aria-label", "Time zone to add");
-      pick.append(new Option("Add a Time Zone", ""), ...allZones().map(([id, name]) => new Option(name, id)));
-      add.type = "button";
-      add.addEventListener("click", () => {
-        if (!pick.value) return pick.focus();
-        tile.zones = [...zones, { zone: pick.value, h24: !!tile.h24 }];
+      pick.placeholder = "Add a time zone: type a city";
+      pick.autocomplete = "off";
+      pick.spellcheck = false;
+      pick.setAttribute("aria-label", "Find a time zone to add, by city or region");
+      found.setAttribute("role", "group");
+      found.setAttribute("aria-label", "Matching time zones");
+      const addZone = id => {
+        tile.zones = [...zones, { zone: id, h24: !!tile.h24 }];
         saveHome();
         drawTiles();
-        sayDash("Added " + zoneName(pick.value) + ".");
+        sayDash("Added " + zoneName(id) + ".");
         focusKey("zonepick");
+      };
+      pick.addEventListener("input", () => {
+        const words = pick.value.split(/\s+/).map(findable).filter(Boolean), have = new Set(zones.map(z => z.zone));
+        // cities that start with what's typed come first, then a word in the name that does, then the rest
+        const rank = name => { const city = name.replace(/ \(.*$/, ""); return findable(city).startsWith(words[0]) ? 0 : city.split(/[\s-]+/).some(w => findable(w).startsWith(words[0])) ? 1 : 2; };
+        const hits = words.length ? allZones().filter(([id, name]) => !have.has(id) && words.every(w => findable(id + " " + name).includes(w)))
+          .map((z, n) => [rank(z[1]), n, z]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).slice(0, 5).map(x => x[2]) : [];
+        found.replaceChildren(...hits.map(([id, name]) => {
+          const b = el("button", "", name);
+          b.type = "button";
+          b.append(el("small", "", zoneGap(id)));
+          b.addEventListener("click", () => addZone(id));
+          b.addEventListener("keydown", e => {
+            const all = [...found.children], at = all.indexOf(b), step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key];
+            if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); pick.focus(); return; }
+            if (!step) return;
+            e.preventDefault();
+            e.stopPropagation();
+            (all[at + step] || (step < 0 ? pick : b)).focus();
+          });
+          return b;
+        }));
+        if (words.length && !hits.length) found.append(el("p", "zonenone", "No time zone matches that."));
+        // The widget scrolls inside: bring the box to its top so the matches show under it
+        const stop = pick.closest(".widget");
+        let box = pick.parentElement;
+        while (box && box !== stop && !/auto|scroll/.test(getComputedStyle(box).overflowY)) box = box.parentElement;
+        if (box && box !== stop && found.firstChild) box.scrollTop += pick.getBoundingClientRect().top - box.getBoundingClientRect().top - 4;
       });
-      row.append(pick, add);
-      body.append(row);
+      pick.addEventListener("keydown", e => {
+        if (e.key === "Enter") { e.preventDefault(); found.querySelector("button")?.click(); }
+        else if (e.key === "ArrowDown" && found.querySelector("button")) { e.preventDefault(); e.stopPropagation(); found.querySelector("button").focus(); }
+        else if (e.key === "Escape" && pick.value) { e.preventDefault(); e.stopPropagation(); pick.value = ""; found.replaceChildren(); }
+      });
+      row.append(pick);
+      body.append(row, found);
     }
   }
   body.append(pane, tabs);
@@ -11025,19 +12403,23 @@ function blockedNote(names, where) {
   const list = names.length < 3 ? names.join(" and ") : names.slice(0, -1).join(", ") + " and " + names[names.length - 1], one = names.length === 1;
   return home.proxy ? "Couldn't reach " + list + "." : list + (one ? " only loads" : " only load") + " through a feed proxy. Untick " + (one ? "it" : "them") + " " + where + ", or add a proxy there.";
 }
-// Site Icon (38.2, Settings > Page): the tab's icon for every theme. Theme Marker (the default) follows the theme, Letters
-// draws one or two letters in a color, and Picture is the owner's own image, made 64x64 before it's saved.
+// Favicon (Site Icon until 41.2; 38.2, Settings > Page): the tab's icon for every theme. Theme Marker (the default) follows the
+// theme, Letters draws one or two letters in a color, and Picture is the owner's own image, made 64x64 before it's saved.
+// 41.2: any theme's marker too (kind "marker"), and a preview of the icon beside the menu (#iconpreview).
 var themeIcon = themeIcon || "", siteIcon = {};   // themeIcon may already be set by the theme
 try { siteIcon = JSON.parse(localStorage.getItem("win-fresh-icon") || "{}") || {}; } catch (e) { /* the theme's */ }
 const saveSiteIcon = () => { try { if (siteIcon.kind) localStorage.setItem("win-fresh-icon", JSON.stringify(siteIcon)); else localStorage.removeItem("win-fresh-icon"); } catch (e) { /* not saved */ } };
 function showSiteIcon() {
   if (!siteIcon) return fitIcon(((themeIcon || "").match(/url\("?(.*?)"?\)$/) || ["", ""])[1].replace(/\\"/g, "\""));   // the theme was drawn before this part of the script ran
-  const own = siteIcon.kind === "letters" && siteIcon.text ? letterPicture(siteIcon.text, siteIcon.color || "#f2ede4") : siteIcon.kind === "picture" && siteIcon.data ? "url(\"" + siteIcon.data + "\")" : "";
+  const own = siteIcon.kind === "letters" && siteIcon.text ? letterPicture(siteIcon.text, siteIcon.color || "#f2ede4") : siteIcon.kind === "picture" && siteIcon.data ? "url(\"" + siteIcon.data + "\")"
+    : siteIcon.kind === "marker" && siteIcon.skin ? markOf(siteIcon.skin === "default" ? "" : siteIcon.skin, true) : "";   // 41.2: any theme's marker
   const icon = (own || themeIcon).match(/url\("?(.*?)"?\)$/);
   if (icon) fitIcon(icon[1].replace(/\\"/g, "\""));
   const pick = $("iconpick"), typing = pick.value === "letters" && !siteIcon.kind;
-  pick.value = siteIcon.kind || (typing ? "letters" : "");
+  if (pick.options.length < 4) pick.append(otherThemes());   // 41.2: every theme's marker, by name
+  pick.value = siteIcon.kind === "marker" ? siteIcon.skin : siteIcon.kind || (typing ? "letters" : "");
   $("iconletters").hidden = $("iconcolor").hidden = pick.value !== "letters";
+  $("iconpreview").hidden = !pick.value;   // 42.6: no preview for Theme Marker, the default
   if (pick.value === "letters" && document.activeElement !== $("iconletters")) $("iconletters").value = siteIcon.text || "";
   $("iconcolor").value = siteIcon.color || "#f2ede4";
 }
@@ -11058,7 +12440,7 @@ $("iconpick").addEventListener("change", () => {
     img.onerror = showSiteIcon;
     img.src = url.slice(5, -2);
   }, showSiteIcon);
-  siteIcon = {};
+  siteIcon = value ? { kind: "marker", skin: value } : {};   // 41.2: another theme's marker ("default" is Seventh Heaven's)
   saveSiteIcon();
   showSiteIcon();
 });
@@ -11078,8 +12460,9 @@ showSiteIcon();
 // is scaled to fit 64x64 with a 2px margin, keeping its shape. If it can't be measured (a picture from another site), the
 // marker is used as it is. The newest call wins, so a quick theme change doesn't leave an old icon.
 function fitIcon(src) {
-  const tag = $("favicon"), turn = fitIcon.turn = (fitIcon.turn || 0) + 1;
-  tag.href = src;
+  const tag = $("favicon"), turn = fitIcon.turn = (fitIcon.turn || 0) + 1, preview = $("iconpreview");
+  const show = url => { tag.href = url; if (preview) preview.style.backgroundImage = "url(\"" + url.replace(/"/g, "%22") + "\")"; };   // 41.2: the preview shows what the tab shows
+  show(src);
   const img = new Image();
   img.onload = () => {
     try {
@@ -11093,7 +12476,7 @@ function fitIcon(src) {
       const out = Object.assign(document.createElement("canvas"), { width: 64, height: 64 }), o = out.getContext("2d"), bw = x1 - x0 + 1, bh = y1 - y0 + 1, s = 60 / Math.max(bw, bh);
       o.imageSmoothingQuality = "high";
       o.drawImage(scan, x0, y0, bw, bh, (64 - bw * s) / 2, (64 - bh * s) / 2, bw * s, bh * s);
-      tag.href = out.toDataURL("image/png");
+      show(out.toDataURL("image/png"));
     } catch (e) { /* a picture from another site can't be read, so the marker stays as it is */ }
   };
   img.src = src;
@@ -11114,6 +12497,9 @@ const parseFeeds = text => text.split("\n").map(line => {
 // Behind it, soft blobs in the theme's animation colors drift like a lava lamp.
 const READ_KEY = "win-fresh-news-read";
 let newsRead = new Set(), readerSource = "", readerStory = "";
+// 40.3: the blobs start at a random point of their drift each visit, like the animation, and keep it while News redraws.
+// A whole there-and-back is twice each blob's time (34, 41, 47 and 29 seconds; see .lava i).
+const LAVA_START = [34, 41, 47, 29].map(s => -(Math.random() * s * 2).toFixed(1));
 try { newsRead = new Set(JSON.parse(localStorage.getItem(READ_KEY) || "[]")); } catch (e) { /* none yet */ }
 function saveRead() {
   const keep = [...newsRead].slice(-1500);   // the newest 1,500 are plenty
@@ -11124,7 +12510,7 @@ function drawReader() {
   const list = $("list"), had = document.activeElement, focusKey = list.contains(had) ? had.dataset.key : "";
   const reader = el("div", "reader"), lava = el("div", "lava");
   lava.setAttribute("aria-hidden", "true");
-  for (let n = 0; n < 4; n++) lava.append(el("i"));
+  for (let n = 0; n < 4; n++) { const blob = el("i"); blob.style.animationDelay = LAVA_START[n] + "s"; lava.append(blob); }
   reader.append(lava);
   list.classList.add("readerlist");
   const button = (cls, text, act) => { const b = el("button", cls, text); b.type = "button"; b.addEventListener("click", act); return b; };
@@ -11139,8 +12525,19 @@ function drawReader() {
     if (!old) {
       const choose = button("more plain main", "Choose Sources", () => openNewsSettings());
       choose.dataset.key = "settings";
-      // 37.7: a note about the feed proxy, since many sites only load through one
-      const proxyNote = el("p", "rproxy", "Some sites need a feed proxy. Make a free one with files\\feed-proxy-worker.js, then add it in News Settings.");   // shorter (37.8)
+      // 37.7: a note about the feed proxy, since many sites only load through one.
+      // 39.2: just a line, with Read Here (39.3) to open the details (the owner's choice)
+      const proxyNote = el("div", "rproxy"), line = el("p", "", "Some sites need a feed proxy. "), help = el("button", "rhelp", "Read Here");   // was More Help (39.3)
+      const details = el("p", "rproxyhelp", "A feed proxy fetches news for the page, since many sites don't let pages read their feeds. Make a free one on Cloudflare with files\\feed-proxy-worker.js (the steps are inside it), then add its address in News Settings.");
+      help.type = "button";
+      help.id = "rhelpbtn";
+      details.id = "rproxyhelp";
+      details.hidden = true;
+      help.setAttribute("aria-expanded", "false");
+      help.setAttribute("aria-controls", details.id);
+      help.addEventListener("click", () => { details.hidden = !details.hidden; help.setAttribute("aria-expanded", String(!details.hidden)); });
+      line.append(help);
+      proxyNote.append(line, details);
       const row = el("div", "riskbtns");   // like Home's cards (38.6)
       row.append(choose);
       empty.append(el("h3", "", "No News Sources Yet"), el("p", "", "Choose the sites you want to read. There are suggestions in every category, and you can add your own."), proxyNote, row);
@@ -11308,8 +12705,30 @@ function openNewsSettings() {
   const label = (text, input) => { const l = el("label", "nsfield"); l.append(el("span", "", text), input); return l; };
   const ownSet = el("fieldset", "nsgroup nsown");
   ownSet.append(el("legend", "", "Your Own Feeds"), own.node);
-  body.append(ownSet, label("Feed Proxy", proxy),
-    el("p", "dashnote", "Some sites need a feed proxy. files\\feed-proxy-worker.js makes a free one with Cloudflare."));   // shorter (37.8)
+  // 39.9: Feed Proxy folds like the categories, and says whether one is set. Its i button shows the help below the box
+  // (and opens the fold), in the same style as the News card's Read Here.
+  const proxySet = el("details", "nsgroup nsproxy"), proxyHead = el("summary"), proxyState = el("small", "nscount"), info = el("button", "nsinfo", "i");
+  const proxyHelp = el("p", "rproxyhelp", "Some sites only load through a feed proxy, which fetches their news for the page. Make a free one on Cloudflare with files\\feed-proxy-worker.js (the steps are inside it), then paste its address here.");
+  proxyHelp.id = "nsproxyhelp";
+  proxyHelp.hidden = true;
+  info.type = "button";
+  info.title = "About Feed Proxies";
+  info.setAttribute("aria-label", "About feed proxies");
+  info.setAttribute("aria-expanded", "false");
+  info.setAttribute("aria-controls", proxyHelp.id);
+  info.addEventListener("click", e => {
+    e.preventDefault();   // inside the summary: show the help, not just fold
+    proxyHelp.hidden = !proxyHelp.hidden;
+    info.setAttribute("aria-expanded", String(!proxyHelp.hidden));
+    if (!proxyHelp.hidden) proxySet.open = true;
+  });
+  info.addEventListener("keydown", e => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); info.click(); } });   // not the summary's own keys
+  const showState = () => { proxyState.textContent = proxy.value.trim() && safeUrl(proxy.value) ? "Set" : "Not Set"; };
+  proxy.addEventListener("input", showState);
+  showState();
+  proxyHead.append(el("span", "", "Feed Proxy"), info, proxyState);
+  proxySet.append(proxyHead, label("Address", proxy), proxyHelp);
+  body.append(ownSet, proxySet);
   const cancel = el("button", "more plain", "Cancel"), save = el("button", "more plain main", "Save");
   cancel.type = "button";
   cancel.addEventListener("click", () => box.close());
@@ -11573,6 +12992,7 @@ render();
 showTab();
 setTimeout(openWanted);
 if (editorIn(location.hash)) openMaker(editorIn(location.hash), true);
+if (location.hash === "#" + WALL_ADDRESS) openWall(true);   // 41.7: a bookmark of the Wallpaper Maker
 // Default's corner diamonds: one at random twinkles every 2.5 to 7 seconds while Home shows them (see twinkle0 in the styles) (33.9)
 (function twinkle() {
   const main = document.querySelector("main");
